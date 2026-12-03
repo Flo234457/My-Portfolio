@@ -1,37 +1,30 @@
-/*List of links*/
- const navLinks = [
-    {href: "#about", label: "About" },
-    {href: "#acheivemnts", label: "Acheivemnts" },
-    {href: "#experience", label: "Experience" },
-    {href: "#aindex", label: "Index" },
-    {href: "#experience", label: "Experience" },
-    {href: "#ise", label: "ISE" }
-
-
- ];
+import { Link } from "react-router-dom";
+const navLinks = [
+    { id: 1, label: "Home", href: "/" },
+    { id: 2, label: "Projects", href: "/projects" },
+    { id: 3, label: "Experience", href: "/experience" }
+];
 
 export const Navbar = () => {
-    return <header className = "fixed top-0 left-0 right-0 bg-transparent py-5 text-text ">
-            <nav className = "container mx-auto px-6 flex items-center justify-between">
-            <a href = "#" className = " top-0 left-0 text-xl font-bold tracking-tight text-text"> 
-              Technical Portfolio 
+    return (
+        <header className="flex items-center justify-between py-6">
+
+            <a href="/" className="text-xl font-bold">
+                FLOURISH.
             </a>
 
-              <div className = "flex items-center gap-1">
-                 <div>
-                    {navLinks.map((link,index) =>(
-                        <a href = {link.href} key = {index}
-                        className="rounded-t-3xl bg-#96ba74-400 px-8 py-3"
-                        >{link.label}</a>
-                    ))  
-                    }
+            <nav className="flex gap-2">
+                {navLinks.map(link => (
+                    <a
+                        key={link.id}
+                        href={link.href}
+                        className="bg-primary px-5 py-3 rounded-t-xl"
+                    >
+                        {link.label}
+                    </a>
+                ))}
+            </nav>
 
-                 </div>
-              </div>
-              
-            
-            
-        </nav>
-    </header>;
-
-}
+        </header>
+    );
+};

@@ -1,26 +1,23 @@
-import {Index} from "@/Section/Index";
-import { Achievements } from "@/Section/Achievements";
-import { ISE } from "@/Section/ISE";
-import { Projects } from "@/Section/Projects";
-import { Experience } from "@/Section/Experience";
-import { Navbar } from "@/Layout/Navbar";
+import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { Navbar } from "./Layout/Navbar";
+import { Index } from "./pages/index";
 
+function App() {
+    return (
+        <BrowserRouter>
+            <div className="min-h-screen bg-background text-text">
+                <div className="max-w-6xl mx-auto px-6">
+                    <Navbar />
 
-
-
-function  App() {
-/*sets the height to match the height of the device its on 
-*/
-  return <div className="min-h-screen overflow-x-hidden"> 
-    <Navbar />
-    <main>
-      <Index/>
-      <Achievements/>
-      <ISE/>
-      <Projects/>
-      <Experience/> 
-      </main>
-  </div>;
+                    <main>
+                        <Routes>
+                            <Route path="/" element={<Index />} />
+                        </Routes>
+                    </main>
+                </div>
+            </div>
+        </BrowserRouter>
+    );
 }
 
-export default App
+export default App;
