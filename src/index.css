@@ -2,11 +2,11 @@
 
 @theme{
 
-  --color-cream: #F5EBD7;
-  --color-sand: #D8C3A5;
-  --color-sage: #82946E;
-  --color-terracotta: #B87958;
-  --color-ink: #3D4035;
+  --color-bggreen: #cfd6a3;
+  --color-mgreen: #96ba74;
+  --color-text:  #fff9e9;
+  
+  
 }
 
 @layer base{
@@ -14,7 +14,7 @@
     scroll-behavior: smooth;
   }
   body{
-    background-color: var(--color-cream);
+    background-color: var(--color-bggreen);
     font-family:  "headings",sans-serif;
 
   }
