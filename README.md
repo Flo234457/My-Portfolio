@@ -4,7 +4,15 @@
 
 Run `npm install` and `npm run dev`. Use the tools icon at the top right of Home to request a six-digit code. Signing in opens Dev Mode. Draft edits autosave to Supabase, **Save Draft** saves immediately, **Preview** opens the draft, and **Publish** asks for confirmation before creating a public version. **Log out** saves pending edits and revokes editor access for that session.
 
-Public routes read the latest Supabase version when configured and fall back to the bundled site if the read fails. An old browser draft can be loaded explicitly with **Restore browser draft** after owner sign-in. Previous local snapshots do not override the shared public version when Supabase is configured. Uploaded image data is stored in the site document, so use reasonably sized images.
+Public routes read the latest Supabase version when configured and fall back to the bundled site if the read fails. An old browser draft can be loaded explicitly with **Restore browser draft** after owner sign-in. Previous local snapshots do not override the shared public version when Supabase is configured.
+
+## Media Library
+
+Open **Media** in the Dev Mode inspector or choose **Choose from Media Library** in an image or background control. Select or drop JPG, PNG, GIF, or WebP files up to 10 MB each. Search by name or alt text, then assign an asset to an image, a selected layout background, or the page background. The library alt text is copied into an image when assigned and can then be edited on that image. CSS backgrounds are decorative.
+
+The site document stores asset IDs. Existing image URLs and embedded images continue to render. Uploading, renaming, and deleting library assets are Storage operations. Assigning an asset or changing its per-image alt text is a draft edit with undo and redo. An asset remains protected while it appears in the current editor history, a saved draft, or any retained published version. Published assets from previous versions remain public so those versions can still render.
+
+Apply the media migration with `supabase db push`, then deploy the public image reader with `supabase functions deploy published-media --no-verify-jwt`. The Edge Function uses Supabase's provided `SUPABASE_URL` and `SUPABASE_ANON_KEY`. It reads Storage as the anonymous role, so only published assets pass the Storage policy. Keep the `portfolio-media` bucket private and the project Storage size limit at least 10 MB. Do not remove objects directly from the Storage dashboard when they may be referenced. For slow connections, retry interrupted uploads from the library. [Supabase Storage access control](https://supabase.com/docs/guides/storage/security/access-control) · [Storage size limits](https://supabase.com/docs/guides/storage/uploads/file-limits)
 
 ## Manual Supabase setup
 

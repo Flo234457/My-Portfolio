@@ -4,7 +4,7 @@ import { Link } from "react-router-dom";
 import { getElementStyle } from "../data/elementStyles";
 import { getLayoutStyle, isLayout } from "../data/layouts";
 import { isHiddenAt } from "../data/responsive";
-import { getBackgroundProps } from "../data/visualEffects";
+import { useMediaBackground, useMediaSource } from "./useMediaSource";
 import { BreakpointContext } from "./responsiveContext";
 import { useBlockAnimation } from "./useBlockAnimation";
 
@@ -36,7 +36,7 @@ export function BlockRenderer({ block, selection, parentId = null, className = d
 function BlockElement({ block, selection, className, breakpoint }) {
     const { id, type, content, properties = {} } = block;
     const responsiveStyle = getElementStyle(block, breakpoint);
-    const { style: backgroundStyle, ...backgroundProps } = isLayout(block) ? getBackgroundProps(properties.background) : {};
+    const { style: backgroundStyle, ...backgroundProps } = useMediaBackground(isLayout(block) ? properties.background : undefined);
     const replay = selection?.animationReplay;
     const { style: animationStyle, ...animationProps } = useBlockAnimation(
         properties.animation, replay?.id === id ? replay.token : undefined,
@@ -44,8 +44,10 @@ function BlockElement({ block, selection, className, breakpoint }) {
     const style = { ...backgroundStyle, ...responsiveStyle, ...animationStyle };
     const effectProps = { ...backgroundProps, ...animationProps };
     const selected = selection?.id === id;
-    const imageSource = type === "image" ? safeUrl(properties.src, true) : undefined;
+    const media = useMediaSource(type === "image" ? properties.mediaId : undefined);
+    const imageSource = properties.mediaId ? media.url : type === "image" ? safeUrl(properties.src, true) : undefined;
     const imagePlaceholder = type === "image" && !imageSource;
+    const placeholderLabel = properties.mediaId ? media.error || "Loading image…" : "Set an image source";
     const selectionButton = type === "button" || imagePlaceholder;
     const selectBlock = event => {
         event.stopPropagation();
@@ -56,7 +58,7 @@ function BlockElement({ block, selection, className, breakpoint }) {
         onClick: selectBlock,
         ...(selectionButton ? {
             "aria-pressed": selected,
-            "aria-label": imagePlaceholder ? "Set an image source" : content || "Unlabelled button",
+            "aria-label": imagePlaceholder ? placeholderLabel : content || "Unlabelled button",
         } : {
             tabIndex: 0,
             "aria-current": selected || undefined,
@@ -103,7 +105,7 @@ function BlockElement({ block, selection, className, breakpoint }) {
                         {...effectProps}
                         {...selectionProps}
                     >
-                        Set an image source
+                        {placeholderLabel}
                     </button>
                 );
             }

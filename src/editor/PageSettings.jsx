@@ -7,7 +7,7 @@ const buttonClass = "min-h-9 rounded-md border border-text/25 px-2 text-sm hover
 
 const detailsKey = ({ title, slug, description }) => JSON.stringify([title, slug, description ?? ""]);
 
-export function PageSettings({ page, pages, onSave, onDuplicate, onDelete, onBackgroundChange }) {
+export function PageSettings({ page, pages, onSave, onDuplicate, onDelete, onBackgroundChange, onChooseMedia }) {
     const pageDetails = { title: page.title, slug: page.slug, description: page.description ?? "" };
     const [details, setDetails] = useState(pageDetails);
     const [sourceKey, setSourceKey] = useState(() => detailsKey(pageDetails));
@@ -67,7 +67,7 @@ export function PageSettings({ page, pages, onSave, onDuplicate, onDelete, onBac
                 {saved && <p className="text-xs text-secondary" role="status">Saved to draft.</p>}
             </form>
 
-            <div className="mt-4"><BackgroundControls settings={page.background} onChange={onBackgroundChange} /></div>
+            <div className="mt-4"><BackgroundControls settings={page.background} onChange={onBackgroundChange} onChooseMedia={onChooseMedia} /></div>
             <div className="mt-5 flex flex-wrap gap-2 border-t border-text/15 pt-4">
                 <button type="button" className={buttonClass} onClick={onDuplicate}>Duplicate page</button>
                 {!isHome && !confirmDelete && (

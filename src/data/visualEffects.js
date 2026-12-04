@@ -52,15 +52,16 @@ export function isBackgroundSource(source) {
     }
 }
 
-export function getBackgroundProps(settings) {
+export function getBackgroundProps(settings, managedSource) {
     const background = normalizeEffect(backgroundFields, settings);
     if (background.type === "default") return {};
 
     const { type, color, endColor, angle, position, size, repeat, overlay, overlayOpacity } = background;
-    const source = background.source.trim();
+    const source = settings?.mediaId ? managedSource ?? "" : background.source.trim();
     const overlayAlpha = Math.round(overlayOpacity * 255 / 100).toString(16).padStart(2, "0");
     const overlayLayer = overlayOpacity ? `linear-gradient(${overlay}${overlayAlpha}, ${overlay}${overlayAlpha})` : "";
-    const image = (type === "image" || type === "gif") && isBackgroundSource(source);
+    const managedBlob = settings?.mediaId && /^blob:[^"\\]+$/.test(source);
+    const image = (type === "image" || type === "gif") && (managedBlob || isBackgroundSource(source));
     const layer = image ? `url("${source}")` : type === "gradient" ? `linear-gradient(${angle}deg, ${color}, ${endColor})` : "";
     const layers = [overlayLayer, layer].filter(Boolean).join(", ");
     const style = {

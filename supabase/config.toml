@@ -21,3 +21,6 @@ uri = "pg-functions://postgres/public/block_auth_email"
 
 [functions.owner-auth]
 verify_jwt = false
+
+[functions.published-media]
+verify_jwt = false

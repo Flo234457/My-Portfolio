@@ -18,7 +18,7 @@ const fieldClass = "w-full rounded-md border border-text/25 bg-white p-2 text-sm
 const actionClass = "min-h-11 rounded-md border border-text/25 px-2 text-sm font-medium hover:bg-primary/60 disabled:opacity-40";
 export function PropertiesPanel({
     block, onChange, onStyleChange, onLayoutChange, onDelete, onDuplicate, onMove, canMoveUp, canMoveDown,
-    device, onDeviceChange, onVisibilityChange, onAnimationChange, onReplay, onBackgroundChange,
+    device, onDeviceChange, onVisibilityChange, onAnimationChange, onReplay, onBackgroundChange, onChooseMedia,
 }) {
     const [scope, setScope] = useState("base");
     const contentLabel = contentLabels[block?.type];
@@ -63,7 +63,9 @@ export function PropertiesPanel({
                         {block.type === "image" && (
                             <ImageSourceField
                                 source={block.properties?.src}
-                                onChange={src => onChange({ properties: { src } })}
+                                mediaId={block.properties?.mediaId}
+                                onChooseMedia={onChooseMedia}
+                                onChange={src => onChange({ properties: { src, mediaId: null } })}
                             />
                         )}
                         {block.type === "divider" && (
@@ -107,7 +109,7 @@ export function PropertiesPanel({
                         layoutControls={isLayout(block) && <LayoutControls block={block} onChange={onLayoutChange} />}
                         scope={scope}
                     />
-                    {isLayout(block) && <BackgroundControls settings={block.properties?.background} onChange={onBackgroundChange} />}
+                    {isLayout(block) && <BackgroundControls settings={block.properties?.background} onChange={onBackgroundChange} onChooseMedia={onChooseMedia} />}
                     <AnimationControls settings={block.properties?.animation} onChange={onAnimationChange} onReplay={onReplay} hidden={isHiddenAt(block, device)} />
                     <div className="grid grid-cols-2 gap-2 border-t border-text/15 pt-4" aria-label="Element actions" role="group">
                         <button type="button" className={actionClass} disabled={!canMoveUp} onClick={() => onMove(-1)}>

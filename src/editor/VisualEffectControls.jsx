@@ -34,7 +34,7 @@ function EffectFields({ fields, keys, values, onChange }) {
     });
 }
 
-export function BackgroundControls({ settings, onChange }) {
+export function BackgroundControls({ settings, onChange, onChooseMedia }) {
     const values = normalizeEffect(backgroundFields, settings);
     const keys = ["type"];
     if (values.type !== "default") {
@@ -46,6 +46,15 @@ export function BackgroundControls({ settings, onChange }) {
 
     return (
         <PropertySection title="Background">
+            <button type="button" className="rounded border border-text/25 px-2 py-1.5 text-xs hover:bg-primary/60" onClick={onChooseMedia}>
+                Choose from Media Library
+            </button>
+            {settings?.mediaId && (
+                <div className="flex items-center justify-between gap-1 text-xs text-secondary">
+                    <span>Library background</span>
+                    <button type="button" className="rounded px-1 py-1 underline hover:bg-primary/60" onClick={() => onChange("type", "default")}>Remove</button>
+                </div>
+            )}
             <EffectFields fields={backgroundFields} keys={keys} values={values} onChange={onChange} />
         </PropertySection>
     );

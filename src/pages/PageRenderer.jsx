@@ -4,7 +4,7 @@ import { findPublicPage } from "../data/pages";
 import { profileName } from "../data/profile";
 import { BlockRenderer } from "../components/BlockRenderer";
 import { Index } from "./index";
-import { getBackgroundProps } from "../data/visualEffects";
+import { useMediaBackground } from "../components/useMediaSource";
 
 export const PageRenderer = () => {
     const { slug } = useParams();
@@ -39,8 +39,9 @@ export function SitePageContent({ page, preview }) {
 }
 
 export function PageContent({ page, selection }) {
+    const background = useMediaBackground(page.background);
     return (
-        <section className="bg-cream rounded-2xl p-8 space-y-6" {...getBackgroundProps(page.background)}>
+        <section className="bg-cream rounded-2xl p-8 space-y-6" {...background}>
             {page.blocks.map(block => (
                 <BlockRenderer key={block.id} block={block} selection={selection} />
             ))}

@@ -18,6 +18,9 @@ import { createPage, deletePage, duplicatePage, updatePageDetails } from "./page
 import { useDraftSite } from "./useDraftSite";
 import { DraftPreview } from "./DraftPreview";
 import { useHistoryShortcuts } from "./useHistoryShortcuts";
+import { MediaLibrary } from "./MediaLibrary";
+import { mediaBackground, referencedMediaIds, updateBackgroundValue } from "../data/mediaAssets";
+import { MediaPreviewContext } from "../components/useMediaSource";
 
 export const DevEditor = () => {
     const { session, logout } = useAuth();
@@ -212,10 +215,36 @@ function EditorWorkspace({ draft, logout }) {
     }
 
     function updatePageBackground(key, value) {
-        updatePage(page => Object.is(page.background?.[key], value)
+        updatePage(page => Object.is(page.background?.[key], value) && !(key === "source" && page.background?.mediaId)
             ? page
-            : { ...page, background: { ...page.background, [key]: value } },
+            : { ...page, background: updateBackgroundValue(page.background, key, value) },
         JSON.stringify(["page-background", selectedPageId, key]));
+    }
+
+    function updateBlockBackground(key, value) {
+        updateBlocks(blocks => updateElement(blocks, selectedBlockId, block => {
+            const background = block.properties?.background;
+            if (Object.is(background?.[key], value) && !(key === "source" && background?.mediaId)) return block;
+            return { ...block, properties: { ...block.properties, background: updateBackgroundValue(background, key, value) } };
+        }), ["background", key]);
+    }
+
+    function assignMedia(target, asset) {
+        if (target === "page-background") {
+            updatePage(page => ({ ...page, background: mediaBackground(asset, page.background) }));
+        } else if (target === "block-background") {
+            updateBlocks(blocks => updateElement(blocks, selectedBlockId, block => ({
+                ...block, properties: { ...block.properties, background: mediaBackground(asset, block.properties?.background) },
+            })));
+        } else {
+            updateBlocks(blocks => updateElement(blocks, selectedBlockId, block => ({
+                ...block, content: asset.alt, properties: { ...block.properties, mediaId: asset.id, src: "" },
+            })));
+        }
+    }
+
+    function isMediaProtected(id) {
+        return [draftSite, ...draft.history.past, ...draft.history.future].some(site => referencedMediaIds(site).has(id));
     }
 
     function updateLayout(key, value) {
@@ -272,6 +301,7 @@ function EditorWorkspace({ draft, logout }) {
     }
 
     return (
+        <MediaPreviewContext.Provider value>
         <EditorDragDrop onDrop={dropElement}>
             <div className="grid h-dvh grid-rows-[auto_minmax(0,1fr)] overflow-hidden bg-background text-text" onBlur={draft.history.endGroup}>
                 <EditorToolbar
@@ -320,7 +350,7 @@ function EditorWorkspace({ draft, logout }) {
                     />
                     <div className="flex min-h-0 flex-col overflow-hidden border-t border-text/15 bg-cream md:border-t-0 md:border-l">
                         <div className="flex shrink-0 flex-wrap gap-1 border-b border-text/15 p-2" role="group" aria-label="Inspector">
-                            {[["element", "Element"], ["page", "Page"], ["navigation", "Navigation"]].map(([value, label]) => (
+                            {[["element", "Element"], ["page", "Page"], ["navigation", "Navigation"], ["media", "Media"]].map(([value, label]) => (
                                 <button
                                     key={value}
                                     type="button"
@@ -341,6 +371,7 @@ function EditorWorkspace({ draft, logout }) {
                                 onDuplicate={copyPage}
                                 onDelete={removePage}
                                 onBackgroundChange={updatePageBackground}
+                                onChooseMedia={() => setInspector("media")}
                             />
                         ) : inspector === "navigation" ? (
                             <NavigationPanel
@@ -350,6 +381,13 @@ function EditorWorkspace({ draft, logout }) {
                                 onMove={moveNavigationEntry}
                                 onAddExternal={addExternalLink}
                                 onRemove={id => updateNavigation(entries => entries.filter(entry => entry.id !== id))}
+                            />
+                        ) : inspector === "media" ? (
+                            <MediaLibrary
+                                canAssignImage={selectedBlock?.type === "image"}
+                                canAssignBackground={isLayout(selectedBlock)}
+                                isProtected={isMediaProtected}
+                                onAssign={assignMedia}
                             />
                         ) : (
                             <PropertiesPanel
@@ -362,7 +400,8 @@ function EditorWorkspace({ draft, logout }) {
                                 onVisibilityChange={updateVisibility}
                                 onAnimationChange={(key, value) => updateBlockGroup("animation", key, value)}
                                 onReplay={() => setAnimationReplay(current => ({ id: selectedBlockId, token: (current?.token ?? 0) + 1 }))}
-                                onBackgroundChange={(key, value) => updateBlockGroup("background", key, value)}
+                                onBackgroundChange={updateBlockBackground}
+                                onChooseMedia={() => setInspector("media")}
                                 onLayoutChange={updateLayout}
                                 onDelete={deleteSelection}
                                 onDuplicate={duplicateSelection}
@@ -377,5 +416,6 @@ function EditorWorkspace({ draft, logout }) {
             </div>
             {previewOpen && <DraftPreview site={draftSite} pageId={selectedPageId} onClose={() => setPreviewOpen(false)} />}
         </EditorDragDrop>
+        </MediaPreviewContext.Provider>
     );
 }

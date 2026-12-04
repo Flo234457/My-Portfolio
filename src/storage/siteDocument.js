@@ -1,5 +1,6 @@
 import { isLayout, layoutTypes } from "../data/layouts.js";
 import { normalizeSlug, validateSlug } from "../data/pageSlugs.js";
+import { mediaIdPattern } from "../data/mediaAssets.js";
 
 export const schemaVersion = 1;
 const blockTypes = new Set(["heading", "paragraph", "image", "button", "divider", "spacer", ...layoutTypes]);
@@ -20,6 +21,7 @@ function validateSettings(settings, depth = 0) {
     requireValue(isRecord(settings) && depth < 16, "Invalid style, layout or background settings.");
     for (const [key, value] of Object.entries(settings)) {
         requireValue(!["__proto__", "constructor", "prototype"].includes(key), "Invalid settings key.");
+        if (key === "mediaId") requireValue(value === null || (typeof value === "string" && mediaIdPattern.test(value)), "Invalid media reference.");
         if (isRecord(value)) validateSettings(value, depth + 1);
         else requireValue(
             value === null || typeof value === "string" || typeof value === "boolean" || Number.isFinite(value),

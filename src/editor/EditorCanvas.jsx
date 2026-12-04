@@ -5,9 +5,10 @@ import { CanvasBlock, DropZone } from "./EditorDragDrop";
 import { Navbar } from "../Layout/Navbar";
 import { ResponsiveSurface } from "../components/ResponsiveSurface";
 import { devices } from "../data/responsive";
-import { getBackgroundProps } from "../data/visualEffects";
+import { useMediaBackground } from "../components/useMediaSource";
 
 export function EditorCanvas({ page, selection, canDrop, navigationLinks, onSelectPage, homePageId, device }) {
+    const emptyBackground = useMediaBackground(page.blocks.length === 0 ? page.background : undefined);
     const previewRef = useRef(null);
     const canvasRef = useRef(null);
     const [availableWidth, setAvailableWidth] = useState(null);
@@ -44,7 +45,7 @@ export function EditorCanvas({ page, selection, canDrop, navigationLinks, onSele
                 <Navbar links={navigationLinks} selectedPageId={page.id} onSelectPage={onSelectPage} homePageId={homePageId} />
                 <div ref={previewRef} className="editor-page-preview">
                     {page.blocks.length === 0 ? (
-                        <div className="rounded-2xl border border-dashed border-text/25 bg-cream p-6" {...getBackgroundProps(page.background)}>
+                        <div className="rounded-2xl border border-dashed border-text/25 bg-cream p-6" {...emptyBackground}>
                             <h2 className="font-semibold">This page is empty</h2>
                             <p className="mt-1 text-sm text-secondary">Add or drag a block from Elements.</p>
                         </div>
