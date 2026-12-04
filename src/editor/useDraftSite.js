@@ -2,12 +2,14 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import { supabase } from "../auth/supabaseClient";
 import { localSiteStorage } from "../storage/localSiteStorage";
 import { createDraftWriter, createOwnerSiteStorage } from "../storage/ownerSiteStorage";
+import { useHistory } from "./useHistory";
 
 const pendingDrafts = new Map();
 const ownerStorage = supabase ? createOwnerSiteStorage(supabase) : null;
 
 export function useDraftSite(ownerId) {
-    const [site, setSite] = useState(null);
+    const history = useHistory(null);
+    const { present: site, edit: setSite, reset } = history;
     const [savedSite, setSavedSite] = useState(null);
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
@@ -31,7 +33,7 @@ export function useDraftSite(ownerId) {
             const pending = pendingDrafts.get(ownerId);
             writer.current = createDraftWriter(ownerStorage, remote, pending?.revision ?? revision);
             setSavedSite(remote);
-            setSite(pending?.site ?? remote);
+            reset(pending?.site ?? remote);
             setError(pending && pending.revision !== revision
                 ? "Another session saved a newer draft. Your edits are still open."
                 : "");
@@ -41,7 +43,7 @@ export function useDraftSite(ownerId) {
             if (!controller.signal.aborted) setLoading(false);
         });
         return () => controller.abort();
-    }, [ownerId, attempt]);
+    }, [ownerId, attempt, reset]);
 
     useLayoutEffect(() => {
         latest.current = site;
@@ -73,14 +75,14 @@ export function useDraftSite(ownerId) {
     }, [ownerId]);
 
     useEffect(() => {
-        if (!site || site === savedSite) return;
+        if (!site || (site === savedSite && !writer.current?.pending)) return;
         const timer = setTimeout(() => { void save(); }, 700);
         return () => clearTimeout(timer);
     }, [site, savedSite, save]);
 
     useEffect(() => {
         function beforeUnload(event) {
-            if (latest.current === writer.current?.saved) return;
+            if (!writer.current?.pending && latest.current === (writer.current?.saved ?? null)) return;
             event.preventDefault();
             event.returnValue = "";
         }
@@ -89,10 +91,10 @@ export function useDraftSite(ownerId) {
     }, []);
 
     return {
-        site, setSite, save, loading, saving, error, legacyDraft,
+        site, setSite, history, save, loading, saving, error, legacyDraft,
         publish: () => save(true),
         retry: () => { setError(""); setLoading(true); setAttempt(value => value + 1); },
-        restoreLegacy: () => { setSite(legacyDraft); setLegacyDraft(null); },
+        restoreLegacy: () => { reset(legacyDraft); setLegacyDraft(null); },
         status: saving ? "Saving…" : error ? "Save error" : site !== savedSite ? "Unsaved changes" : "Saved",
     };
 }

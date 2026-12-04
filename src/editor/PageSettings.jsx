@@ -5,13 +5,23 @@ import { BackgroundControls } from "./VisualEffectControls";
 const fieldClass = "w-full rounded-md border border-text/25 bg-white p-2 text-sm";
 const buttonClass = "min-h-9 rounded-md border border-text/25 px-2 text-sm hover:bg-primary/60 disabled:opacity-40";
 
+const detailsKey = ({ title, slug, description }) => JSON.stringify([title, slug, description ?? ""]);
+
 export function PageSettings({ page, pages, onSave, onDuplicate, onDelete, onBackgroundChange }) {
-    const [details, setDetails] = useState({ title: page.title, slug: page.slug, description: page.description ?? "" });
+    const pageDetails = { title: page.title, slug: page.slug, description: page.description ?? "" };
+    const [details, setDetails] = useState(pageDetails);
+    const [sourceKey, setSourceKey] = useState(() => detailsKey(pageDetails));
     const [confirmDelete, setConfirmDelete] = useState(false);
     const [saved, setSaved] = useState(false);
     const isHome = page.slug === "";
     const slugError = isHome ? "" : validateSlug(details.slug, pages, page.id);
     const hasChanges = details.title !== page.title || details.slug !== page.slug || details.description !== (page.description ?? "");
+
+    if (sourceKey !== detailsKey(pageDetails)) {
+        setSourceKey(detailsKey(pageDetails));
+        setDetails(pageDetails);
+        setSaved(false);
+    }
 
     function update(key, value) {
         setDetails(current => ({ ...current, [key]: value }));
@@ -24,6 +34,7 @@ export function PageSettings({ page, pages, onSave, onDuplicate, onDelete, onBac
         const cleaned = { title: details.title.trim(), slug: normalizeSlug(details.slug), description: details.description.trim() };
         onSave(cleaned);
         setDetails(cleaned);
+        setSourceKey(detailsKey(cleaned));
         setSaved(true);
     }
 

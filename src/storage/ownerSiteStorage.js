@@ -26,15 +26,17 @@ export function createDraftWriter(storage, initialSite, initialRevision) {
     let tail = Promise.resolve();
     let saved = initialSite;
     let revision = initialRevision;
+    let pending = 0;
 
     function enqueue(site, publish) {
+        pending++;
         const operation = tail.then(async () => {
             if (saved !== site) {
                 revision = await storage.saveDraft(site, revision);
                 saved = site;
             }
             if (publish) return storage.publish(revision);
-        });
+        }).finally(() => { pending--; });
         tail = operation.catch(() => {});
         return operation;
     }
@@ -44,5 +46,6 @@ export function createDraftWriter(storage, initialSite, initialRevision) {
         publish: site => enqueue(site, true),
         get revision() { return revision; },
         get saved() { return saved; },
+        get pending() { return pending; },
     };
 }

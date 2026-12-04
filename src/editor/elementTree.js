@@ -10,8 +10,10 @@ export function findElement(blocks, id, parentId = null) {
 
 export function updateElement(blocks, id, update) {
     return mapBranch(blocks, id, (siblings, index) => {
+        const updated = update(siblings[index]);
+        if (updated === siblings[index]) return siblings;
         const next = [...siblings];
-        next[index] = update(siblings[index]);
+        next[index] = updated;
         return next;
     });
 }

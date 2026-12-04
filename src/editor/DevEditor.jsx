@@ -17,10 +17,15 @@ import { PageSettings } from "./PageSettings";
 import { createPage, deletePage, duplicatePage, updatePageDetails } from "./pageManagement";
 import { useDraftSite } from "./useDraftSite";
 import { DraftPreview } from "./DraftPreview";
+import { useHistoryShortcuts } from "./useHistoryShortcuts";
 
 export const DevEditor = () => {
     const { session, logout } = useAuth();
-    const draft = useDraftSite(session.user.id);
+    return <OwnerDraft key={session.user.id} ownerId={session.user.id} logout={logout} />;
+};
+
+function OwnerDraft({ ownerId, logout }) {
+    const draft = useDraftSite(ownerId);
     const [exitError, setExitError] = useState("");
     if (draft.loading) return <p className="p-6" role="status">Loading draft…</p>;
     if (!draft.site) {
@@ -34,7 +39,7 @@ export const DevEditor = () => {
     }
 
     return <EditorWorkspace draft={draft} logout={logout} />;
-};
+}
 
 function EditorWorkspace({ draft, logout }) {
     const navigate = useNavigate();
@@ -46,11 +51,16 @@ function EditorWorkspace({ draft, logout }) {
     const [inspector, setInspector] = useState("element");
     const [device, setDevice] = useState("desktop");
     const [animationReplay, setAnimationReplay] = useState(null);
-    const selectedPage = draftSite.pages.find(page => page.id === selectedPageId);
+    const selectedPage = draftSite.pages.find(page => page.id === selectedPageId)
+        ?? draftSite.pages.find(page => page.id === homePage.id);
     const navigationLinks = getNavigationLinks(draftSite.pages, draftSite.navigation);
     const selected = findElement(selectedPage.blocks, selectedBlockId);
     const selectedBlock = selected?.block;
     const selection = { id: selectedBlockId, onSelect: selectBlock, animationReplay };
+    useHistoryShortcuts({ ...draft.history, enabled: !previewOpen });
+
+    if (selectedPage.id !== selectedPageId) setSelectedPageId(selectedPage.id);
+    if (selectedBlockId !== null && !selected) setSelectedBlockId(null);
 
     async function publish() {
         if (!window.confirm("Publish this draft to the public website?")) return;
@@ -98,8 +108,20 @@ function EditorWorkspace({ draft, logout }) {
         selectPage(homePage.id);
     }
 
-    function updateNavigation(update) {
-        setDraftSite(current => ({ ...current, navigation: update(current.navigation) }));
+    function updateNavigation(update, group) {
+        setDraftSite(current => {
+            const navigation = update(current.navigation);
+            return navigation === current.navigation ? current : { ...current, navigation };
+        }, group);
+    }
+
+    function updateNavigationEntry(id, patch) {
+        const key = Object.keys(patch)[0];
+        const group = key === "label" || key === "href" ? JSON.stringify(["navigation", id, key]) : undefined;
+        updateNavigation(entries => {
+            if (!entries.some(entry => entry.id === id && !Object.is(entry[key], patch[key]))) return entries;
+            return entries.map(entry => entry.id === id ? { ...entry, ...patch } : entry);
+        }, group);
     }
 
     function moveNavigationEntry(id, offset) {
@@ -119,28 +141,36 @@ function EditorWorkspace({ draft, logout }) {
         return id;
     }
 
-    function updateBlocks(update) {
-        setDraftSite(current => ({
-            ...current,
-            pages: current.pages.map(page => {
-                if (page.id !== selectedPageId) return page;
-                const blocks = update(page.blocks);
-                return {
-                    ...page,
-                    blocks: page.id === homePage.id
-                        ? [...blocks.filter(block => isHomeIntroBlock(block.id)), ...blocks.filter(block => !isHomeIntroBlock(block.id))]
-                        : blocks,
-                };
-            }),
-        }));
+    function updatePage(update, group) {
+        setDraftSite(current => {
+            const page = current.pages.find(item => item.id === selectedPageId);
+            if (!page) return current;
+            const next = update(page);
+            if (next === page) return current;
+            return { ...current, pages: current.pages.map(item => item === page ? next : item) };
+        }, group);
+    }
+
+    function updateBlocks(update, field) {
+        updatePage(page => {
+            const updated = update(page.blocks);
+            if (updated === page.blocks) return page;
+            const blocks = page.id === homePage.id
+                ? [...updated.filter(block => isHomeIntroBlock(block.id)), ...updated.filter(block => !isHomeIntroBlock(block.id))]
+                : updated;
+            if (blocks.length === page.blocks.length && blocks.every((block, index) => block === page.blocks[index])) return page;
+            return { ...page, blocks };
+        }, field ? JSON.stringify(["block", selectedPageId, selectedBlockId, ...field]) : undefined);
     }
 
     function updateBlock({ content, properties }) {
-        updateBlocks(blocks => updateElement(blocks, selectedBlockId, block => ({
-            ...block,
-            content: content ?? block.content,
-            ...(properties && { properties: { ...block.properties, ...properties } }),
-        })));
+        const field = content !== undefined ? "content" : Object.keys(properties ?? {})[0];
+        updateBlocks(blocks => updateElement(blocks, selectedBlockId, block => {
+            const changedContent = content !== undefined && content !== block.content;
+            const changedProperties = Object.entries(properties ?? {}).some(([key, value]) => !Object.is(block.properties?.[key], value));
+            if (!changedContent && !changedProperties) return block;
+            return { ...block, content: content ?? block.content, ...(properties && { properties: { ...block.properties, ...properties } }) };
+        }), ["content", field]);
     }
 
     function updateStyle(key, input, scope = "base") {
@@ -150,6 +180,7 @@ function EditorWorkspace({ draft, logout }) {
             const responsive = properties.responsive ?? {};
             const override = responsive[scope] ?? {};
             const style = { ...(scope === "base" ? properties.style : override.style) };
+            if (Object.is(style[key], value)) return block;
             if (value === undefined) delete style[key];
             else style[key] = value;
             return {
@@ -158,14 +189,16 @@ function EditorWorkspace({ draft, logout }) {
                     ? { ...properties, style }
                     : { ...properties, responsive: { ...responsive, [scope]: { ...override, style } } },
             };
-        }));
+        }), ["style", scope, key]);
     }
 
     function updateBlockGroup(group, key, value) {
-        updateBlocks(blocks => updateElement(blocks, selectedBlockId, block => ({
-            ...block,
-            properties: { ...block.properties, [group]: { ...block.properties?.[group], [key]: value } },
-        })));
+        updateBlocks(blocks => updateElement(blocks, selectedBlockId, block => (
+            Object.is(block.properties?.[group]?.[key], value) ? block : {
+                ...block,
+                properties: { ...block.properties, [group]: { ...block.properties?.[group], [key]: value } },
+            }
+        )), [group, key]);
     }
 
     function updateVisibility(breakpoint, hidden) {
@@ -179,12 +212,10 @@ function EditorWorkspace({ draft, logout }) {
     }
 
     function updatePageBackground(key, value) {
-        setDraftSite(current => ({
-            ...current,
-            pages: current.pages.map(page => page.id === selectedPageId
-                ? { ...page, background: { ...page.background, [key]: value } }
-                : page),
-        }));
+        updatePage(page => Object.is(page.background?.[key], value)
+            ? page
+            : { ...page, background: { ...page.background, [key]: value } },
+        JSON.stringify(["page-background", selectedPageId, key]));
     }
 
     function updateLayout(key, value) {
@@ -242,7 +273,7 @@ function EditorWorkspace({ draft, logout }) {
 
     return (
         <EditorDragDrop onDrop={dropElement}>
-            <div className="grid h-dvh grid-rows-[auto_minmax(0,1fr)] overflow-hidden bg-background text-text">
+            <div className="grid h-dvh grid-rows-[auto_minmax(0,1fr)] overflow-hidden bg-background text-text" onBlur={draft.history.endGroup}>
                 <EditorToolbar
                     device={device}
                     onDeviceChange={setDevice}
@@ -253,6 +284,10 @@ function EditorWorkspace({ draft, logout }) {
                     onPublish={publish}
                     onExit={() => exit()}
                     onLogout={() => exit(true)}
+                    onUndo={draft.history.undo}
+                    onRedo={draft.history.redo}
+                    canUndo={draft.history.canUndo}
+                    canRedo={draft.history.canRedo}
                     disabled={draft.saving}
                     onRestoreLegacy={draft.legacyDraft ? () => {
                         if (!window.confirm("Load the earlier draft from this browser into the current remote draft?")) return;
@@ -311,7 +346,7 @@ function EditorWorkspace({ draft, logout }) {
                             <NavigationPanel
                                 pages={draftSite.pages}
                                 navigation={draftSite.navigation}
-                                onUpdate={(id, patch) => updateNavigation(entries => entries.map(entry => entry.id === id ? { ...entry, ...patch } : entry))}
+                                onUpdate={updateNavigationEntry}
                                 onMove={moveNavigationEntry}
                                 onAddExternal={addExternalLink}
                                 onRemove={id => updateNavigation(entries => entries.filter(entry => entry.id !== id))}
