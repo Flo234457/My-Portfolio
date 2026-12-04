@@ -31,6 +31,23 @@ Apply the media migration with `supabase db push`, then deploy the public image 
 
 Run `npm test`, `npm run lint`, and `npm run build` for the application.
 
+## Website document validation and recovery
+
+Apply `20261204000500_validate_website_documents.sql` with `supabase db push` after reviewing it in staging. Run `supabase test db` against the local Supabase stack. This migration needs no new environment variables, Edge Function deployment, or frontend configuration.
+
+Draft saves and publication inserts validate schema-version-1 documents in PostgreSQL. The existing media reference triggers check asset availability under the same lock used for deletion. A validation or media failure rolls back the entire write, including any draft revision change. The migration leaves existing draft and published rows intact. A historical document that fails validation stays in history and cannot be restored or published again.
+
+To recover a draft, use an authenticated Supabase client from a session approved by the owner OTP flow. Read `revision` from `website_drafts` for `site_key = 'portfolio'`. This query can return the revision even if the draft document cannot be rendered. Choose a known-good `version` from `website_versions` for the same site, then call:
+
+```js
+const { data: newRevision, error } = await client.rpc('restore_website_draft', {
+    p_version: publishedVersion,
+    p_revision: currentDraftRevision,
+});
+```
+
+Pause editing or close other editor tabs before recovery. The RPC replaces the entire draft, so review any unsaved edits first. On a revision conflict (`40001`), re-read the draft revision and confirm the replacement before retrying. An invalid document or unknown version returns `22023`. An unavailable referenced asset returns `23503`. After a successful restore, reload Dev Mode and preview the recovered draft. Use the existing Publish action if you want to make it public. Restoring advances the draft revision once and leaves every published version intact.
+
 ## React and Vite
 
 This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
