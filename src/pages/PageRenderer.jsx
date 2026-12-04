@@ -10,11 +10,15 @@ export const PageRenderer = () => {
         return <h1>404 - Page not found</h1>;
     }
 
+    return <PageContent page={page} />;
+};
+
+export function PageContent({ page, preview = false }) {
     return (
         <section className="bg-cream rounded-2xl p-8 space-y-6">
             {page.blocks.map(block => (
-                <BlockRenderer key={block.id} block={block} />
+                <BlockRenderer key={block.id} block={block} preview={preview} />
             ))}
         </section>
     );
-};
+}

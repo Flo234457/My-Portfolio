@@ -1,7 +1,7 @@
 import { FaGithub } from "react-icons/fa";
 import { Link } from "react-router-dom";
 
-export function ProfileCard({ profile }) {
+export function ProfileCard({ profile, preview = false }) {
     return (
         <article className="profile-card relative z-10 rounded-[1.75rem] border border-text/15 bg-cream p-5 sm:p-8">
             <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 sm:gap-6">
@@ -20,7 +20,7 @@ export function ProfileCard({ profile }) {
 
             <p className="mt-6 max-w-prose leading-relaxed">{profile.bio}</p>
 
-            <div className="mt-7 flex flex-wrap gap-3">
+            <div className="mt-7 flex flex-wrap gap-3" inert={preview}>
                 <Link to="/projects" className="profile-action bg-text text-cream hover:bg-secondary">
                     View projects
                 </Link>

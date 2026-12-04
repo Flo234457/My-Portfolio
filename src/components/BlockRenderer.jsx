@@ -1,5 +1,5 @@
 import { FaGithub } from "react-icons/fa";
-export const BlockRenderer = ({ block }) => {
+export const BlockRenderer = ({ block, preview = false }) => {
 
     switch (block.type) {
 
@@ -19,7 +19,7 @@ export const BlockRenderer = ({ block }) => {
 
         case "button":
             return (
-        <a href={block.href}
+        <a href={block.href} inert={preview}
            className="inline-flex items-center gap-2
                       bg-primary px-6 py-3 rounded-lg">
 

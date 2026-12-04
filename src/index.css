@@ -114,6 +114,35 @@ body {
     }
 }
 
+.editor-page-preview {
+    container: page-preview / inline-size;
+}
+
+.editor-page-preview .landing-profile,
+.editor-page-preview .profile-card {
+    padding: clamp(0.75rem, 3cqi, 2rem);
+}
+
+.editor-page-preview .profile-name {
+    font-size: clamp(1.5rem, 5cqi, 3.75rem);
+}
+
+.editor-page-preview .profile-card img {
+    width: clamp(3.5rem, 16cqi, 8rem);
+}
+
+@container page-preview (width < 60rem) {
+    .landing {
+        grid-template-columns: minmax(0, 1fr);
+        min-height: 0;
+    }
+
+    .blossom-tree {
+        height: clamp(9rem, 42cqi, 17rem);
+        object-fit: cover;
+    }
+}
+
 @media (prefers-reduced-motion: reduce) {
     .falling-petal {
         display: none;
