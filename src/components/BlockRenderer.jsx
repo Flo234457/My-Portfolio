@@ -15,6 +15,17 @@ const defaultClasses = {
     button: "inline-flex items-center gap-2 bg-primary px-6 py-3 rounded-lg",
 };
 
+function safeUrl(value, image = false) {
+    if (!value?.trim()) return undefined;
+    if (image && /^data:image\/(?:png|jpeg);base64,[a-z0-9+/=]+$/i.test(value)) return value;
+    try {
+        const { protocol } = new URL(value, "https://portfolio.invalid");
+        if (protocol === "http:" || protocol === "https:" || (!image && ["mailto:", "tel:"].includes(protocol))) return value;
+    } catch {
+        return undefined;
+    }
+}
+
 export function BlockRenderer({ block, selection, parentId = null, className = defaultClasses[block.type] }) {
     const breakpoint = useContext(BreakpointContext);
     if (isHiddenAt(block, breakpoint)) return null;
@@ -33,7 +44,8 @@ function BlockElement({ block, selection, className, breakpoint }) {
     const style = { ...backgroundStyle, ...responsiveStyle, ...animationStyle };
     const effectProps = { ...backgroundProps, ...animationProps };
     const selected = selection?.id === id;
-    const imagePlaceholder = type === "image" && !properties.src;
+    const imageSource = type === "image" ? safeUrl(properties.src, true) : undefined;
+    const imagePlaceholder = type === "image" && !imageSource;
     const selectionButton = type === "button" || imagePlaceholder;
     const selectBlock = event => {
         event.stopPropagation();
@@ -99,7 +111,7 @@ function BlockElement({ block, selection, className, breakpoint }) {
                 <img
                     className={className}
                     style={style}
-                    src={properties.src || undefined}
+                    src={imageSource}
                     alt={content}
                     width={properties.width}
                     height={properties.height}
@@ -132,8 +144,8 @@ function BlockElement({ block, selection, className, breakpoint }) {
                     </button>
                 );
             }
-            const href = properties.href ?? "";
-            return href.startsWith("/") && !href.startsWith("//")
+            const href = safeUrl(properties.href);
+            return href?.startsWith("/") && !href.startsWith("//")
                 ? <Link to={href} className={className} style={style} {...effectProps}>{label}</Link>
                 : <a href={href} className={className} style={style} {...effectProps}>{label}</a>;
         }

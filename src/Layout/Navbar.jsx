@@ -1,14 +1,10 @@
 import { Link, NavLink } from "react-router-dom";
 import { GiCherry } from "react-icons/gi";
 import { profileName } from "../data/profile";
-import { initialSite } from "../data/pages";
-import { getNavigationLinks } from "../data/siteNavigation";
-
-const publicLinks = getNavigationLinks(initialSite.pages, initialSite.navigation);
 const brandClass = "flex min-h-11 items-center gap-2 font-bold";
 const linkClass = "inline-flex min-h-11 items-center rounded-full px-3 text-sm font-semibold hover:bg-primary/60 aria-[current=page]:bg-primary @min-[40rem]/site-viewport:px-5";
 
-export const Navbar = ({ links = publicLinks, selectedPageId, onSelectPage, homePageId }) => {
+export const Navbar = ({ links = [], selectedPageId, onSelectPage, homePageId, allowExternal = false }) => {
     const brand = <>
         <span className="grid size-9 place-items-center rounded-full bg-primary">
             <GiCherry aria-hidden="true" />
@@ -23,7 +19,7 @@ export const Navbar = ({ links = publicLinks, selectedPageId, onSelectPage, home
 
             <nav aria-label={onSelectPage ? "Draft navigation preview" : "Main navigation"} className="flex flex-wrap gap-1">
                 {links.map(link => {
-                    if (onSelectPage) {
+                    if (onSelectPage && (link.pageId != null || !allowExternal)) {
                         return link.pageId == null
                             ? <span key={link.id} className={linkClass} title={link.href}>{link.label}</span>
                             : <button

@@ -1,8 +1,10 @@
 import { FaTools } from "react-icons/fa";
-import { Link } from "react-router-dom";
 import { devices } from "../data/responsive";
 
-export const EditorToolbar = ({ device, onDeviceChange }) => {
+export const EditorToolbar = ({
+    device, onDeviceChange, status, message, onSave, onPreview, onPublish, onExit, onLogout, disabled, onRestoreLegacy,
+}) => {
+    const actionClass = "rounded border border-white/30 px-2 py-1.5 text-sm hover:bg-white/15 disabled:opacity-50";
     return (
         <header className="flex flex-wrap items-center justify-between gap-2 bg-text p-4 text-cream">
 
@@ -24,7 +26,15 @@ export const EditorToolbar = ({ device, onDeviceChange }) => {
                     </button>
                 ))}
             </div>
-            <Link to="/">Exit Editor</Link>
+            <div className="flex flex-wrap items-center gap-2">
+                <button type="button" className={actionClass} disabled={disabled} onClick={onSave}>Save Draft</button>
+                <button type="button" className={actionClass} onClick={onPreview}>Preview</button>
+                <button type="button" className="rounded bg-cream px-2 py-1.5 text-sm font-medium text-text hover:bg-primary disabled:opacity-50" disabled={disabled} onClick={onPublish}>Publish</button>
+                {onRestoreLegacy && <button type="button" className={actionClass} disabled={disabled} onClick={onRestoreLegacy}>Restore browser draft</button>}
+                <button type="button" className={actionClass} disabled={disabled} onClick={onExit}>Exit Editor</button>
+                <button type="button" className={actionClass} disabled={disabled} onClick={onLogout}>Log out</button>
+            </div>
+            <p className="basis-full text-xs" role="status">{status}{message && ` · ${message}`}</p>
 
         </header>
     );

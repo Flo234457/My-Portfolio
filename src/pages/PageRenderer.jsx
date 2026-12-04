@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { useParams } from "react-router-dom";
+import { useOutletContext, useParams } from "react-router-dom";
 import { findPublicPage } from "../data/pages";
 import { profileName } from "../data/profile";
 import { BlockRenderer } from "../components/BlockRenderer";
@@ -9,7 +9,8 @@ import { getBackgroundProps } from "../data/visualEffects";
 export const PageRenderer = () => {
     const { slug } = useParams();
 
-    const page = findPublicPage(slug);
+    const site = useOutletContext();
+    const page = findPublicPage(site, slug);
     const title = page?.slug === "" ? `${profileName} | ${page.title === "Home" ? "Portfolio" : page.title}`
         : `${page?.title ?? "Page not found"} | ${profileName}`;
     const description = page?.description ?? "";
@@ -30,8 +31,12 @@ export const PageRenderer = () => {
         return <h1>404 - Page not found</h1>;
     }
 
-    return page.slug === "" ? <Index page={page} /> : <PageContent page={page} />;
+    return <SitePageContent page={page} />;
 };
+
+export function SitePageContent({ page, preview }) {
+    return page.slug === "" ? <Index page={page} preview={preview} /> : <PageContent page={page} />;
+}
 
 export function PageContent({ page, selection }) {
     return (

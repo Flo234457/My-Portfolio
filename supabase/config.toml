@@ -1,0 +1,23 @@
+project_id = "personal-portfolio"
+
+[auth]
+enable_signup = false
+enable_anonymous_sign_ins = false
+
+[auth.email]
+enable_signup = false
+enable_confirmations = true
+otp_length = 6
+otp_expiry = 300
+max_frequency = "60s"
+
+[auth.rate_limit]
+email_sent = 10
+token_verifications = 30
+
+[auth.hook.send_email]
+enabled = true
+uri = "pg-functions://postgres/public/block_auth_email"
+
+[functions.owner-auth]
+verify_jwt = false

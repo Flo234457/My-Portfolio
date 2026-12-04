@@ -75,15 +75,6 @@ body {
     font-weight: 600;
 }
 
-.dev-mode-toggle {
-    background: var(--color-cream);
-    cursor: pointer;
-}
-
-.dev-mode-toggle:hover {
-    background: var(--color-primary);
-}
-
 .falling-petal {
     position: absolute;
     top: -1rem;

@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { initialSite } from "../data/pages";
+import { useNavigate } from "react-router-dom";
+import { useAuth } from "../auth/authContext";
 import { homePage, isHomeIntroBlock } from "../data/profile";
 import { getNavigationLinks } from "../data/siteNavigation";
 import { normalizeStyleValue } from "../data/elementStyles";
@@ -14,11 +15,34 @@ import { EditorDragDrop } from "./EditorDragDrop";
 import { NavigationPanel } from "./NavigationPanel";
 import { PageSettings } from "./PageSettings";
 import { createPage, deletePage, duplicatePage, updatePageDetails } from "./pageManagement";
+import { useDraftSite } from "./useDraftSite";
+import { DraftPreview } from "./DraftPreview";
 
 export const DevEditor = () => {
+    const { session, logout } = useAuth();
+    const draft = useDraftSite(session.user.id);
+    const [exitError, setExitError] = useState("");
+    if (draft.loading) return <p className="p-6" role="status">Loading draft…</p>;
+    if (!draft.site) {
+        return (
+            <section className="space-y-3 p-6">
+                <p role="alert">{exitError || draft.error}</p>
+                <button type="button" className="rounded border px-3 py-2" onClick={draft.retry}>Retry loading draft</button>
+                <button type="button" className="ml-2 rounded border px-3 py-2" onClick={() => logout().catch(error => setExitError(error.message))}>Log out</button>
+            </section>
+        );
+    }
+
+    return <EditorWorkspace draft={draft} logout={logout} />;
+};
+
+function EditorWorkspace({ draft, logout }) {
+    const navigate = useNavigate();
     const [selectedPageId, setSelectedPageId] = useState(homePage.id);
     const [selectedBlockId, setSelectedBlockId] = useState(null);
-    const [draftSite, setDraftSite] = useState(initialSite);
+    const { site: draftSite, setSite: setDraftSite } = draft;
+    const [previewOpen, setPreviewOpen] = useState(false);
+    const [storageMessage, setStorageMessage] = useState("");
     const [inspector, setInspector] = useState("element");
     const [device, setDevice] = useState("desktop");
     const [animationReplay, setAnimationReplay] = useState(null);
@@ -27,6 +51,22 @@ export const DevEditor = () => {
     const selected = findElement(selectedPage.blocks, selectedBlockId);
     const selectedBlock = selected?.block;
     const selection = { id: selectedBlockId, onSelect: selectBlock, animationReplay };
+
+    async function publish() {
+        if (!window.confirm("Publish this draft to the public website?")) return;
+        setStorageMessage("");
+        if (await draft.publish()) setStorageMessage("Published to the website.");
+    }
+
+    async function exit(signOut = false) {
+        if (!await draft.save() && (!signOut || !window.confirm("The draft could not be saved. Log out anyway? Unsaved edits are only kept in this tab."))) return;
+        try {
+            if (signOut) await logout();
+            navigate("/");
+        } catch (error) {
+            setStorageMessage(error.message);
+        }
+    }
 
     function selectPage(id) {
         if (id === selectedPageId) return;
@@ -203,7 +243,25 @@ export const DevEditor = () => {
     return (
         <EditorDragDrop onDrop={dropElement}>
             <div className="grid h-dvh grid-rows-[auto_minmax(0,1fr)] overflow-hidden bg-background text-text">
-                <EditorToolbar device={device} onDeviceChange={setDevice} />
+                <EditorToolbar
+                    device={device}
+                    onDeviceChange={setDevice}
+                    status={draft.status}
+                    message={[draft.error, storageMessage].filter(Boolean).join(" ")}
+                    onSave={() => { setStorageMessage(""); draft.save(); }}
+                    onPreview={() => setPreviewOpen(true)}
+                    onPublish={publish}
+                    onExit={() => exit()}
+                    onLogout={() => exit(true)}
+                    disabled={draft.saving}
+                    onRestoreLegacy={draft.legacyDraft ? () => {
+                        if (!window.confirm("Load the earlier draft from this browser into the current remote draft?")) return;
+                        draft.restoreLegacy();
+                        selectPage(homePage.id);
+                        setSelectedBlockId(null);
+                        setInspector("element");
+                    } : null}
+                />
 
                 <main className="grid min-h-0 grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)_minmax(0,2fr)_minmax(0,1fr)] md:grid-cols-[12rem_minmax(0,1fr)_14rem] md:grid-rows-[minmax(0,1fr)]">
                     <EditorSidebar
@@ -282,6 +340,7 @@ export const DevEditor = () => {
                 </main>
 
             </div>
+            {previewOpen && <DraftPreview site={draftSite} pageId={selectedPageId} onClose={() => setPreviewOpen(false)} />}
         </EditorDragDrop>
     );
-};
+}
