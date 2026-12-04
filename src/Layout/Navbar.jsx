@@ -1,4 +1,7 @@
-import { Link } from "react-router-dom";
+import { Link, NavLink } from "react-router-dom";
+import { GiCherry } from "react-icons/gi";
+import { profile } from "../data/profile";
+
 const navLinks = [
     { id: 1, label: "Home", href: "/" },
     { id: 2, label: "Projects", href: "/projects" },
@@ -7,21 +10,24 @@ const navLinks = [
 
 export const Navbar = () => {
     return (
-        <header className="flex items-center justify-between py-6">
+        <header className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 py-5 sm:py-7">
+            <Link to="/" className="flex min-h-11 items-center gap-2 font-bold">
+                <span className="grid size-9 place-items-center rounded-full bg-primary">
+                    <GiCherry aria-hidden="true" />
+                </span>
+                {profile.name}
+            </Link>
 
-            <a href="/" className="text-xl font-bold">
-                FLOURISH.
-            </a>
-
-            <nav className="flex gap-2">
+            <nav aria-label="Main navigation" className="flex flex-wrap gap-1">
                 {navLinks.map(link => (
-                    <a
+                    <NavLink
                         key={link.id}
-                        href={link.href}
-                        className="bg-primary px-5 py-3 rounded-t-xl"
+                        to={link.href}
+                        end={link.href === "/"}
+                        className="inline-flex min-h-11 items-center rounded-full px-3 text-sm font-semibold hover:bg-primary/60 aria-[current=page]:bg-primary sm:px-5"
                     >
                         {link.label}
-                    </a>
+                    </NavLink>
                 ))}
             </nav>
 

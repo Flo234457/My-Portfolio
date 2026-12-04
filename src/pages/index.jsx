@@ -1,29 +1,25 @@
-export const Index = () => {
+import { FaTools } from "react-icons/fa";
+import { BlossomScene } from "../components/BlossomScene";
+import { ProfileCard } from "../components/ProfileCard";
+import { profile } from "../data/profile";
+
+export const Index = ({ editMode, onToggleEditMode }) => {
     return (
-        <section className="bg-cream rounded-2xl p-8 md:p-16">
-
-            <p className="text-secondary text-sm tracking-widest">
-                PLAYER PROFILE / 001
-            </p>
-
-            <h1 className="text-5xl md:text-7xl font-bold mt-6">
-                Hello, world!
-            </h1>
-
-            <h2 className="text-3xl mt-4">
-                I'm Flourish.
-            </h2>
-
-            <p className="max-w-xl mt-6 text-lg leading-relaxed">
-                Software engineering student, creative
-                developer and curious problem solver.
-            </p>
-
-            <button className="bg-text text-cream px-6 py-3
-                               rounded-lg mt-8 hover:opacity-80">
-                Explore my work
-            </button>
-
+        <section className="landing relative isolate grid overflow-hidden rounded-[2rem] border border-text/15">
+            <BlossomScene />
+            <div className="landing-profile flex flex-col items-end gap-3">
+                <ProfileCard profile={profile} />
+                <button
+                    type="button"
+                    onClick={onToggleEditMode}
+                    className="dev-mode-toggle inline-flex min-h-11 items-center gap-2 rounded-full border border-text/15 px-4 text-sm font-semibold"
+                    aria-label="Toggle Dev Mode"
+                    aria-pressed={editMode}
+                >
+                    <FaTools aria-hidden="true" />
+                    Dev Mode
+                </button>
+            </div>
         </section>
     );
 };

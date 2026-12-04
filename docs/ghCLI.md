@@ -1,0 +1,11 @@
+# Github CLI commands
+- Create an issue — gh issue create
+- Create a feature branch — git switch -c feat/page-editor
+- Implement the feature — React + Codex
+- Commit changes — git commit
+- Push changes — git push
+- Create a PR — gh pr create
+- Verify CI checks — gh pr checks
+- Merge — gh pr merge
+- Review a pr - gh pr view and gh pr diff
+- 
