@@ -1,6 +1,6 @@
 import { Link, NavLink } from "react-router-dom";
 import { GiCherry } from "react-icons/gi";
-import { profile } from "../data/profile";
+import { profileName } from "../data/profile";
 
 const navLinks = [
     { id: 1, label: "Home", href: "/" },
@@ -15,7 +15,7 @@ export const Navbar = () => {
                 <span className="grid size-9 place-items-center rounded-full bg-primary">
                     <GiCherry aria-hidden="true" />
                 </span>
-                {profile.name}
+                {profileName}
             </Link>
 
             <nav aria-label="Main navigation" className="flex flex-wrap gap-1">

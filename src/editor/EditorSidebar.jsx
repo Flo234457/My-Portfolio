@@ -1,4 +1,6 @@
-export function EditorSidebar({ pages, selectedSlug, onSelectPage }) {
+import { elementLibrary } from "./elements";
+
+export function EditorSidebar({ pages, selectedSlug, onSelectPage, onAddElement }) {
     return (
         <aside
             aria-labelledby="editor-pages-title"
@@ -20,6 +22,23 @@ export function EditorSidebar({ pages, selectedSlug, onSelectPage }) {
                     </li>
                 ))}
             </ul>
+            <section className="mt-5 border-t border-text/15 pt-4" aria-labelledby="editor-elements-title">
+                <h2 id="editor-elements-title" className="font-semibold">Elements</h2>
+                <ul className="mt-2 grid grid-cols-2 gap-2">
+                    {elementLibrary.map(element => (
+                        <li key={element.type}>
+                            <button
+                                type="button"
+                                className="min-h-11 w-full cursor-pointer rounded-md border border-text/20 px-1 text-xs font-medium hover:bg-primary/60"
+                                aria-label={`Add ${element.label.toLowerCase()}`}
+                                onClick={() => onAddElement(element)}
+                            >
+                                {element.label}
+                            </button>
+                        </li>
+                    ))}
+                </ul>
+            </section>
         </aside>
     );
 }

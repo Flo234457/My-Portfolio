@@ -13,11 +13,11 @@ export const PageRenderer = () => {
     return <PageContent page={page} />;
 };
 
-export function PageContent({ page, preview = false }) {
+export function PageContent({ page, selection }) {
     return (
         <section className="bg-cream rounded-2xl p-8 space-y-6">
             {page.blocks.map(block => (
-                <BlockRenderer key={block.id} block={block} preview={preview} />
+                <BlockRenderer key={block.id} block={block} selection={selection} />
             ))}
         </section>
     );

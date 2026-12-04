@@ -118,6 +118,24 @@ body {
     container: page-preview / inline-size;
 }
 
+[data-editor-element] {
+    cursor: pointer;
+    outline-offset: 3px;
+}
+
+[data-editor-element]:empty {
+    min-block-size: 1em;
+}
+
+[data-editor-element]:hover,
+[data-editor-element]:focus-visible {
+    outline: 1px dashed var(--color-secondary);
+}
+
+[data-editor-element="selected"] {
+    outline: 2px solid var(--color-secondary);
+}
+
 .editor-page-preview .landing-profile,
 .editor-page-preview .profile-card {
     padding: clamp(0.75rem, 3cqi, 2rem);
@@ -127,7 +145,7 @@ body {
     font-size: clamp(1.5rem, 5cqi, 3.75rem);
 }
 
-.editor-page-preview .profile-card img {
+.editor-page-preview .profile-portrait {
     width: clamp(3.5rem, 16cqi, 8rem);
 }
 

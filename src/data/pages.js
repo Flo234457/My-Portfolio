@@ -18,9 +18,10 @@ export const pages = [
                 id: 103,
                 type: "button",
                 content: "View GitHub",
-                href: "https://github.com/Flo234457",
-                icon: "github"
-
+                properties: {
+                    href: "https://github.com/Flo234457",
+                    icon: "github"
+                }
             }
         ]
     },
