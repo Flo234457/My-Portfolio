@@ -1,9 +1,10 @@
-import portrait from "../assets/flourish.png";
+import { initialSite } from "./pages";
 
-export const profile = {
-    name: "Flourish Olushola",
-    role: "Software engineering student",
-    bio: "I study Immersive Software Engineering at the University of Limerick. I’ve worked with Java and Python through coursework and personal projects, and I’m interested in using technology to drive social change.",
-    portrait,
-    githubUrl: "https://github.com/Flo234457",
-};
+export const homePage = initialSite.pages.find(page => page.slug === "");
+export const profileName = homePage.blocks.find(block => block.id === "profile-name").content;
+
+const introBlockIds = new Set(homePage.blocks.map(block => block.id));
+
+export function isHomeIntroBlock(id) {
+    return introBlockIds.has(id);
+}

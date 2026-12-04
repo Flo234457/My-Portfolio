@@ -1,25 +1,29 @@
-import { FaTools } from "react-icons/fa";
 import { BlossomScene } from "../components/BlossomScene";
 import { ProfileCard } from "../components/ProfileCard";
-import { profile } from "../data/profile";
+import { homePage, isHomeIntroBlock } from "../data/profile";
+import { useMediaBackground } from "../components/useMediaSource";
+import { BlockRenderer } from "../components/BlockRenderer";
+import { OwnerTools } from "../auth/OwnerTools";
 
-export const Index = ({ editMode, onToggleEditMode }) => {
+export const Index = ({ page = homePage, selection, preview = false }) => {
+    const intro = page.blocks.filter(block => isHomeIntroBlock(block.id));
+    const content = page.blocks.filter(block => !isHomeIntroBlock(block.id));
+    const background = useMediaBackground(page.background);
+
     return (
-        <section className="landing relative isolate grid overflow-hidden rounded-[2rem] border border-text/15">
-            <BlossomScene />
-            <div className="landing-profile flex flex-col items-end gap-3">
-                <ProfileCard profile={profile} />
-                <button
-                    type="button"
-                    onClick={onToggleEditMode}
-                    className="dev-mode-toggle inline-flex min-h-11 items-center gap-2 rounded-full border border-text/15 px-4 text-sm font-semibold"
-                    aria-label="Toggle Dev Mode"
-                    aria-pressed={editMode}
-                >
-                    <FaTools aria-hidden="true" />
-                    Dev Mode
-                </button>
-            </div>
-        </section>
+        <div className="space-y-8">
+            <section className="landing relative isolate grid overflow-hidden rounded-[2rem] border border-text/15" {...background}>
+                {!selection && !preview && <OwnerTools />}
+                <BlossomScene />
+                <div className="landing-profile flex flex-col items-end gap-3">
+                    <ProfileCard blocks={intro} selection={selection} />
+                </div>
+            </section>
+            {content.length > 0 && (
+                <div className="space-y-6">
+                    {content.map(block => <BlockRenderer key={block.id} block={block} selection={selection} />)}
+                </div>
+            )}
+        </div>
     );
 };
