@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createOwnerAuthHandler, retrySeconds } from "../supabase/functions/owner-auth/handler.mjs";
+import { verifyTurnstile } from "../supabase/functions/owner-auth/turnstile.mjs";
 import { checkOwnerSession, restoreOwnerSession } from "../src/auth/ownerSession.js";
 import { createDraftWriter, createOwnerSiteStorage } from "../src/storage/ownerSiteStorage.js";
 
 const origin = "https://portfolio.example";
+const otpRequest = { action: "request", turnstileToken: "test-token" };
 const send = (handler, body, requestOrigin = origin, ip = "192.0.2.1") => handler(new Request("https://example.test/owner-auth", {
     method: "POST",
     headers: { Origin: requestOrigin, "Content-Type": "application/json", "cf-connecting-ip": ip },
@@ -18,6 +20,8 @@ function fixture(overrides = {}) {
         origins: [origin],
         clientIP: request => request.headers.get("cf-connecting-ip") || null,
         digest: value => value,
+        checkTurnstile: () => true,
+        claimTurnstile: () => true,
         reserve: () => 0,
         issue: () => ({ code: "012345", tokenHash: "auth-token-hash" }),
         store: (id, digest, token) => challenges.set(id, { digest, token, failures: 0 }),
@@ -43,7 +47,7 @@ function fixture(overrides = {}) {
 
 test("sends an opaque challenge only and exchanges a single-use six-digit code for session tokens", async () => {
     const { handler, deliveries } = fixture();
-    const requested = await send(handler, { action: "request" });
+    const requested = await send(handler, otpRequest);
     assert.equal(requested.status, 202);
     const { challenge, retryAfter, ...rest } = await requested.json();
     assert.equal(retryAfter, 60);
@@ -61,7 +65,7 @@ test("a denied reservation returns HTTP 429 and sends no email, including parall
     const { handler, deliveries } = fixture({
         reserve: () => ++requests === 1 ? 0 : 240,
     });
-    const responses = await Promise.all(Array.from({ length: 5 }, () => send(handler, { action: "request" })));
+    const responses = await Promise.all(Array.from({ length: 5 }, () => send(handler, otpRequest)));
     assert.equal(responses.filter(response => response.status === 202).length, 1);
     for (const response of responses.filter(response => response.status === 429)) {
         assert.equal(response.headers.get("Retry-After"), "240");
@@ -74,13 +78,91 @@ test("a denied reservation returns HTTP 429 and sends no email, including parall
 
 test("denies missing proxy IP, unapproved origins, unexpected methods and providers' rate limits", async () => {
     const { handler, deliveries } = fixture({ issue: () => { throw Object.assign(new Error("provider"), { status: 429, retryAfter: 80 }); } });
-    assert.equal((await send(handler, { action: "request" }, "https://other.example")).status, 403);
-    assert.equal((await send(handler, { action: "request" }, origin, "")).status, 503);
+    assert.equal((await send(handler, otpRequest, "https://other.example")).status, 403);
+    assert.equal((await send(handler, otpRequest, origin, "")).status, 503);
     assert.equal((await handler(new Request("https://example.test/owner-auth", { headers: { Origin: origin } }))).status, 405);
-    const limited = await send(handler, { action: "request" });
+    const limited = await send(handler, otpRequest);
     assert.equal(limited.status, 429);
     assert.equal(limited.headers.get("Retry-After"), "80");
     assert.equal(deliveries(), 0);
+});
+
+const now = Date.parse("2026-12-04T12:00:00Z");
+const validCheck = { success: true, hostname: "portfolio.example", action: "owner_otp", challenge_ts: new Date(now).toISOString() };
+
+function siteverify(reply) {
+    return (token, hostname) => verifyTurnstile({
+        token, hostname, now: () => now, secret: "test-secret",
+        request: async (url, options) => {
+            assert.equal(url, "https://challenges.cloudflare.com/turnstile/v0/siteverify");
+            assert.equal(options.method, "POST");
+            assert.deepEqual(JSON.parse(options.body), { secret: "test-secret", response: token });
+            return reply();
+        },
+    });
+}
+
+test("validates the hostname, action and token age before claiming a token or reserving email", async () => {
+    for (const result of [
+        { success: false, "error-codes": ["invalid-input-response"] },
+        { success: false, "error-codes": ["timeout-or-duplicate"] },
+        { ...validCheck, hostname: "preview.example" },
+        { ...validCheck, action: "other" },
+        { ...validCheck, challenge_ts: new Date(now - 300_000).toISOString() },
+        { ...validCheck, challenge_ts: "invalid" },
+    ]) {
+        let claims = 0;
+        let reservations = 0;
+        const { handler, deliveries } = fixture({
+            checkTurnstile: siteverify(() => Response.json(result)),
+            claimTurnstile: () => { claims++; return true; },
+            reserve: () => { reservations++; return 0; },
+        });
+        assert.equal((await send(handler, otpRequest)).status, 400);
+        assert.equal(claims, 0);
+        assert.equal(reservations, 0);
+        assert.equal(deliveries(), 0);
+    }
+});
+
+test("requires a token and rejects simultaneous replay even when Siteverify approves both requests", async () => {
+    const redeemed = new Set();
+    let reservations = 0;
+    const { handler, deliveries } = fixture({
+        checkTurnstile: siteverify(() => Response.json(validCheck)),
+        claimTurnstile(token) {
+            if (redeemed.has(token)) return false;
+            redeemed.add(token);
+            return true;
+        },
+        reserve: () => { reservations++; return 0; },
+    });
+    assert.equal((await send(handler, { action: "request" })).status, 400);
+    assert.equal((await send(handler, { ...otpRequest, turnstileToken: "x".repeat(2049) })).status, 400);
+    const responses = await Promise.all([send(handler, otpRequest), send(handler, otpRequest)]);
+    assert.deepEqual(responses.map(response => response.status).sort(), [202, 400]);
+    assert.equal(reservations, 1);
+    assert.equal(deliveries(), 1);
+});
+
+test("fails closed when Siteverify or the redemption store is unavailable", async () => {
+    const fail = () => { throw new Error("offline"); };
+    for (const [reply, claim] of [
+        [fail, () => true],
+        [() => new Response(null, { status: 503 }), () => true],
+        [() => Response.json({ success: false, "error-codes": ["internal-error"] }), () => true],
+        [() => Response.json(validCheck), fail],
+    ]) {
+        let reservations = 0;
+        const { handler, deliveries } = fixture({
+            checkTurnstile: siteverify(reply),
+            claimTurnstile: claim,
+            reserve: () => { reservations++; return 0; },
+        });
+        assert.equal((await send(handler, otpRequest)).status, 503);
+        assert.equal(reservations, 0);
+        assert.equal(deliveries(), 0);
+    }
 });
 
 test("restores only sessions independently authorised by the owner RPC", async () => {

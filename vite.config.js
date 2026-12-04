@@ -8,7 +8,7 @@ import { fileURLToPath, URL } from 'node:url';
 export default defineConfig(({ mode }) => {
   const root = fileURLToPath(new URL(".", import.meta.url));
   const env = loadEnv(mode, root, "VITE_");
-  if (Object.keys(env).some(key => /^VITE_(?:SUPABASE_.*(?:SERVICE[_-]?ROLE|SECRET)|OWNER_EMAIL|OWNER_OTP_SECRET|RESEND_API_KEY)/i.test(key) && env[key])) {
+  if (Object.keys(env).some(key => /^VITE_(?:SUPABASE_.*(?:SERVICE[_-]?ROLE|SECRET)|OWNER_EMAIL|OWNER_OTP_SECRET|RESEND_API_KEY|TURNSTILE_.*SECRET)/i.test(key) && env[key])) {
     throw new Error("Owner authentication secrets and the owner email must stay outside VITE_ variables.");
   }
   if (env.VITE_SUPABASE_PUBLISHABLE_KEY && !env.VITE_SUPABASE_PUBLISHABLE_KEY.startsWith("sb_publishable_")) {

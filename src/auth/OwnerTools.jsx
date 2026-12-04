@@ -2,6 +2,9 @@ import { useEffect, useRef, useState } from "react";
 import { FaTools } from "react-icons/fa";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "./authContext";
+import { TurnstileWidget } from "./TurnstileWidget";
+
+const turnstileSiteKey = import.meta.env.VITE_TURNSTILE_SITE_KEY?.trim();
 
 export function OwnerTools() {
     const { checking, session, configured, requestCode, verifyCode } = useAuth();
@@ -12,9 +15,12 @@ export function OwnerTools() {
     const [challenge, setChallenge] = useState("");
     const [code, setCode] = useState("");
     const [busy, setBusy] = useState(false);
+    const [requestingCode, setRequestingCode] = useState(false);
     const [error, setError] = useState("");
     const [deadline, setDeadline] = useState(0);
     const [seconds, setSeconds] = useState(0);
+    const [turnstileToken, setTurnstileToken] = useState("");
+    const [widgetAttempt, setWidgetAttempt] = useState(0);
 
     useEffect(() => {
         if (open && !dialog.current.open) dialog.current.showModal();
@@ -38,21 +44,27 @@ export function OwnerTools() {
 
     function close() {
         setOpen(false);
+        setTurnstileToken("");
         if (location.state?.ownerSignIn) navigate("/", { replace: true });
     }
 
     async function request() {
+        if (!turnstileToken || busy || seconds > 0) return;
         setBusy(true);
+        setRequestingCode(true);
         setError("");
         try {
-            const result = await requestCode();
+            const result = await requestCode(turnstileToken);
             setChallenge(result.challenge);
             setCode("");
             countdown(Math.max(60, result.retryAfter || 0));
         } catch (failure) {
             if (failure.retryAfter) countdown(failure.retryAfter);
-            setError(failure.message);
+            setError(failure.name === "TimeoutError" ? "The request timed out. Check your inbox before trying again." : failure.message);
         } finally {
+            setTurnstileToken("");
+            setWidgetAttempt(value => value + 1);
+            setRequestingCode(false);
             setBusy(false);
         }
     }
@@ -96,8 +108,12 @@ export function OwnerTools() {
                             </label>
                         )}
                         {error && <p className="text-sm text-red-800" role="alert">{error}</p>}
+                        {requestingCode && <p className="text-sm" role="status">Requesting a sign-in code.</p>}
+                        {open && seconds === 0 && (turnstileSiteKey
+                            ? <TurnstileWidget key={widgetAttempt} siteKey={turnstileSiteKey} onToken={setTurnstileToken} />
+                            : <p className="text-sm" role="status">The security check has not been configured.</p>)}
                         <div className="flex flex-wrap gap-2">
-                            <button type="button" onClick={request} disabled={busy || seconds > 0}
+                            <button type="button" onClick={request} disabled={busy || seconds > 0 || !turnstileToken}
                                 className="rounded-md border border-text/25 px-3 py-2 text-sm disabled:opacity-50">
                                 {seconds > 0 ? `Resend in ${seconds}s` : challenge ? "Resend code" : "Send code"}
                             </button>

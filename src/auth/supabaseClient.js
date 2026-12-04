@@ -15,6 +15,7 @@ export async function ownerAuthRequest(body) {
         method: "POST",
         headers: { apikey: key, "Content-Type": "application/json" },
         body: JSON.stringify(body),
+        signal: AbortSignal.timeout(45_000),
     });
     const data = await response.json().catch(() => ({}));
     if (!response.ok) {

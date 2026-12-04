@@ -1,5 +1,6 @@
 import { isIP } from "node:net";
 import { createOwnerAuthHandler, retrySeconds } from "./handler.mjs";
+import { verifyTurnstile } from "./turnstile.mjs";
 
 const read = (name: string) => Deno.env.get(name)?.trim() ?? "";
 const url = read("SUPABASE_URL").replace(/\/$/, "");
@@ -11,6 +12,7 @@ const appOrigins = read("OWNER_APP_ORIGINS").split(",").map(value => value.trim(
 const digestSecret = read("OWNER_OTP_SECRET");
 const emailKey = read("RESEND_API_KEY");
 const sender = read("OWNER_OTP_FROM");
+const turnstileSecret = read("TURNSTILE_SECRET_KEY");
 const configured = !!(url && adminKey && anonKey && ownerEmail && ownerId && emailKey && sender
     && appOrigins.length && digestSecret.length >= 32);
 const digestKey = configured
@@ -55,6 +57,12 @@ const handler = createOwnerAuthHandler({
         if (!digestKey) throw new Error("Authentication is not configured");
         const bytes = await crypto.subtle.sign("HMAC", await digestKey, new TextEncoder().encode(value));
         return Array.from(new Uint8Array(bytes), byte => byte.toString(16).padStart(2, "0")).join("");
+    },
+    checkTurnstile: (token: string, hostname: string) => verifyTurnstile({ token, hostname, secret: turnstileSecret }),
+    async claimTurnstile(token: string) {
+        const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token));
+        const hex = Array.from(new Uint8Array(bytes), byte => byte.toString(16).padStart(2, "0")).join("");
+        return rpc("claim_owner_turnstile_token", { p_digest: hex });
     },
     reserve: (ipHash: string) => rpc("reserve_owner_otp", { p_ip_hash: ipHash, p_owner_id: ownerId, p_owner_email: ownerEmail }),
     async issue() {

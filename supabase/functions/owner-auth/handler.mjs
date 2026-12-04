@@ -16,7 +16,7 @@ async function readBody(request) {
         const { done, value } = await reader.read();
         if (done) return JSON.parse(text + decoder.decode());
         bytes += value.byteLength;
-        if (bytes > 2048) {
+        if (bytes > 4096) {
             await reader.cancel();
             throw new Error("Request too large");
         }
@@ -24,7 +24,7 @@ async function readBody(request) {
     }
 }
 
-export function createOwnerAuthHandler({ origins, clientIP, digest, reserve, issue, store, deliver, consume, verify }) {
+export function createOwnerAuthHandler({ origins, clientIP, digest, checkTurnstile, claimTurnstile, reserve, issue, store, deliver, consume, verify }) {
     return async request => {
         const origin = request.headers.get("origin");
         const headers = {
@@ -51,8 +51,13 @@ export function createOwnerAuthHandler({ origins, clientIP, digest, reserve, iss
 
         try {
             if (body?.action === "request") {
+                const token = body.turnstileToken;
+                const invalid = () => reply(400, { error: "Complete the security check again before requesting a code." });
+                if (typeof token !== "string" || !token.trim() || token.length > 2048) return invalid();
                 const ip = clientIP(request);
                 if (!ip) return reply(503, { error: "Sign-in is unavailable." });
+                if (!await checkTurnstile(token, new URL(origin).hostname)) return invalid();
+                if (await claimTurnstile(token) !== true) return invalid();
                 const wait = await reserve(await digest(`ip:${ip}`));
                 if (wait > 0) return limited(wait);
                 const { code, tokenHash } = await issue();

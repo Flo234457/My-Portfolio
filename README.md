@@ -24,12 +24,33 @@ Apply the media migration with `supabase db push`, then deploy the public image 
 
 ## Security boundaries
 
-- The Edge Function reserves sends in Postgres under one transaction lock. The 60-second cooldown is shared across the owner inbox. The other limits are three accepted requests per IP per rolling five minutes and ten total per rolling hour. Failed downstream deliveries still spend their reservation. Each challenge expires after five minutes, permits at most five guesses, and is consumed before token exchange.
-- The IP check requires the managed ingress to overwrite `CF-Connecting-IP`. Confirm that a forged incoming value is replaced on the deployed endpoint. Requests with no valid trusted address fail closed, and a bare local Functions endpoint is unsuitable for a real email-send test without a trusted proxy. A public code-request endpoint can still be used to consume the allowed send budget. [Supabase Edge log fields](https://supabase.com/docs/guides/observability/log-field-reference)
+- The Edge Function verifies Turnstile and claims the token once before reserving a send. Postgres reserves sends under one transaction lock. The 60-second cooldown is shared across the owner inbox. The other limits are three accepted requests per IP per rolling five minutes and ten total per rolling hour. Failed downstream deliveries still spend their reservation. Each OTP challenge expires after five minutes, permits at most five guesses, and is consumed before token exchange.
+- The IP check requires the managed ingress to overwrite `CF-Connecting-IP`. Confirm that a forged incoming value is replaced on the deployed endpoint. Requests with no valid trusted address fail closed. Someone who completes Turnstile can still request email subject to the existing limits. [Supabase Edge log fields](https://supabase.com/docs/guides/observability/log-field-reference)
 - Public Auth endpoints must be blocked from sending email by the hook. Even if another Auth flow produces a session, draft access and publishing require a session ID admitted by this Edge Function. RLS denies draft reads to other sessions and grants public read access only to published versions. Save and publish RPCs repeat the owner check and use draft revisions to catch concurrent edits. [Supabase Row Level Security](https://supabase.com/docs/guides/database/postgres/row-level-security)
 - The owner address and verification codes are absent from frontend configuration and Edge responses. Supabase’s authenticated account data may include the owner’s own email. The browser stores authenticated session tokens to support restoration, so serve the site over HTTPS and protect the origin against script injection. The mail provider necessarily sees the message it delivers.
 
 Run `npm test`, `npm run lint`, and `npm run build` for the application.
+
+## Cloudflare Turnstile setup
+
+1. In Cloudflare, create a **Managed** Turnstile widget. Add the exact frontend hostnames that can open the owner sign-in modal. Use a separate widget and Supabase project for staging. The widget sends the action `owner_otp`; the Edge Function checks that action and compares the Siteverify hostname with the hostname of the exact request origin listed in `OWNER_APP_ORIGINS`. Add an origin for each intended frontend, including its scheme and any port. [Cloudflare widget setup](https://developers.cloudflare.com/turnstile/get-started/client-side-rendering/)
+2. Set `VITE_TURNSTILE_SITE_KEY` to the public site key in frontend build configuration. If the frontend has a Content Security Policy, allow `https://challenges.cloudflare.com` in `script-src` and `frame-src`. Put `TURNSTILE_SECRET_KEY` only in Supabase Edge Function secrets, using the existing secrets-file procedure. [Cloudflare CSP guidance](https://developers.cloudflare.com/turnstile/reference/content-security-policy/)
+3. Apply `20261204000600_owner_turnstile_replay.sql` with `supabase db push`. Deploy `owner-auth` with `supabase functions deploy owner-auth --no-verify-jwt` and deploy the rebuilt frontend together. New code requests fail closed if the secret, Siteverify, or the database claim is unavailable. The SQL claim stores only a SHA-256 digest and expires old entries as new tokens are claimed. It protects against overlapping Siteverify successes. [Cloudflare site verification](https://developers.cloudflare.com/turnstile/get-started/server-side-validation/)
+4. In staging, verify a real code request and sign-in on each allowed hostname. Check that failed or expired challenges can be retried, replayed tokens cannot reserve a send, and a failed Siteverify request leaves the email quota untouched. Run `supabase test db` to check the claim permissions and replay protection.
+
+### Administrator recovery after quota exhaustion
+
+Use the Supabase Dashboard with a project administrator account protected by MFA. Keep an existing verified Dev Mode session open if one is available. Review Edge Function and Resend delivery activity without copying verification codes or tokens. Inspect the active global window in the SQL Editor:
+
+```sql
+select count(*) as reservations_last_hour,
+       min(requested_at) + interval '1 hour' as oldest_reservation_expires,
+       max(requested_at) + interval '60 seconds' as cooldown_ends
+from portfolio_private.otp_requests
+where requested_at > now() - interval '1 hour';
+```
+
+Allow the quota to expire naturally. If abuse is ongoing, temporarily pause the request endpoint by removing the allowed frontend origins from `OWNER_APP_ORIGINS` using an empty or non-site value, then verify the public endpoint rejects sends. Keep it paused for a full hour after the last reservation to drain the global, per-IP and cooldown windows. Restore the exact authorised origins and request a new code through Turnstile. If a widget key was compromised, replace the Cloudflare widget and redeploy both configurations before resuming. Keep the email hook, session authorisation and replay protection enabled throughout. Preserve the counters as incident evidence.
 
 ## Website document validation and recovery
 

@@ -56,7 +56,7 @@ export function AuthProvider({ children }) {
         <AuthContext.Provider value={{
             ...access,
             configured: Boolean(supabase),
-            requestCode: () => ownerAuthRequest({ action: "request" }),
+            requestCode: turnstileToken => ownerAuthRequest({ action: "request", turnstileToken }),
             verifyCode,
             logout,
         }}>
