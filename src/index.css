@@ -1,21 +1,118 @@
 @import 'tailwindcss';
-
-@theme{
-
-  --color-bggreen: #cfd6a3;
-  --color-mgreen: #96ba74;
-  --color-text:  #fff9e9;
-  
-  
+@theme {
+    --color-background: #fbf5eb;
+    --color-primary: #f5d6e2;
+    --color-secondary: #366071;
+    --color-cream: #fffaf3;
+    --color-text: #173d4a;
+    --color-sky: #ddeff8;
+}
+body {
+    margin: 0;
+    background-color: var(--color-background);
+    color: var(--color-text);
 }
 
-@layer base{
-  html{
-    scroll-behavior: smooth;
-  }
-  body{
-    background-color: var(--color-bggreen);
-    font-family:  "headings",sans-serif;
+:focus-visible {
+    outline: 2px solid var(--color-secondary);
+    outline-offset: 4px;
+}
 
-  }
+.landing {
+    background: linear-gradient(110deg, var(--color-sky) 30%, #fae7ec 100%);
+}
+
+.blossom-scene {
+    display: grid;
+    place-items: center;
+    background-color: var(--color-sky);
+}
+
+.blossom-tree {
+    display: block;
+    width: 100%;
+    height: clamp(13rem, 55vw, 23rem);
+    object-fit: cover;
+    object-position: center 56%;
+}
+
+.landing-profile {
+    padding: clamp(0.75rem, 3vw, 2.5rem);
+}
+
+.profile-card {
+    width: 100%;
+    box-shadow: 0 16px 40px rgb(23 61 74 / 8%);
+}
+
+.profile-name {
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: clamp(2rem, 6vw, 4.25rem);
+    font-weight: 700;
+    letter-spacing: -0.045em;
+    line-height: 1;
+    overflow-wrap: anywhere;
+}
+
+.profile-action {
+    display: inline-flex;
+    min-height: 2.75rem;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border-radius: 0.75rem;
+    padding-inline: 1rem;
+    font-weight: 600;
+}
+
+.dev-mode-toggle {
+    background: var(--color-cream);
+    cursor: pointer;
+}
+
+.dev-mode-toggle:hover,
+.dev-mode-toggle[aria-pressed="true"] {
+    background: var(--color-primary);
+}
+
+.falling-petal {
+    position: absolute;
+    top: -1rem;
+    width: 0.55rem;
+    height: 0.4rem;
+    background: #d78aa9;
+    clip-path: polygon(0 25%, 25% 25%, 25% 0, 100% 0, 100% 75%, 75% 75%, 75% 100%, 0 100%);
+    pointer-events: none;
+    animation: fall linear infinite;
+}
+
+@keyframes fall {
+    0% { opacity: 0; transform: translate(0, 0) rotate(0deg); }
+    18% { opacity: 0.65; }
+    82% { opacity: 0.65; }
+    100% { opacity: 0; transform: translate(3rem, 40rem) rotate(210deg); }
+}
+
+@media (min-width: 56rem) {
+    .landing {
+        grid-template-columns: 1.05fr 1fr;
+        align-items: stretch;
+        min-height: 36rem;
+    }
+
+    .blossom-tree {
+        height: auto;
+        object-fit: contain;
+    }
+
+    .landing-profile {
+        justify-content: center;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .falling-petal {
+        display: none;
+        animation: none;
+    }
 }
