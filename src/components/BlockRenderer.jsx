@@ -1,6 +1,12 @@
+import { useContext } from "react";
 import { FaGithub } from "react-icons/fa";
 import { Link } from "react-router-dom";
 import { getElementStyle } from "../data/elementStyles";
+import { getLayoutStyle, isLayout } from "../data/layouts";
+import { isHiddenAt } from "../data/responsive";
+import { getBackgroundProps } from "../data/visualEffects";
+import { BreakpointContext } from "./responsiveContext";
+import { useBlockAnimation } from "./useBlockAnimation";
 
 const defaultClasses = {
     heading: "text-4xl font-bold",
@@ -9,13 +15,30 @@ const defaultClasses = {
     button: "inline-flex items-center gap-2 bg-primary px-6 py-3 rounded-lg",
 };
 
-export function BlockRenderer({ block, selection, className = defaultClasses[block.type] }) {
+export function BlockRenderer({ block, selection, parentId = null, className = defaultClasses[block.type] }) {
+    const breakpoint = useContext(BreakpointContext);
+    if (isHiddenAt(block, breakpoint)) return null;
+    const element = <BlockElement block={block} selection={selection} className={className} breakpoint={breakpoint} />;
+    return selection?.decorate ? selection.decorate(block, parentId, element) : element;
+}
+
+function BlockElement({ block, selection, className, breakpoint }) {
     const { id, type, content, properties = {} } = block;
-    const style = getElementStyle(block);
+    const responsiveStyle = getElementStyle(block, breakpoint);
+    const { style: backgroundStyle, ...backgroundProps } = isLayout(block) ? getBackgroundProps(properties.background) : {};
+    const replay = selection?.animationReplay;
+    const { style: animationStyle, ...animationProps } = useBlockAnimation(
+        properties.animation, replay?.id === id ? replay.token : undefined,
+    );
+    const style = { ...backgroundStyle, ...responsiveStyle, ...animationStyle };
+    const effectProps = { ...backgroundProps, ...animationProps };
     const selected = selection?.id === id;
     const imagePlaceholder = type === "image" && !properties.src;
     const selectionButton = type === "button" || imagePlaceholder;
-    const selectBlock = () => selection.onSelect(id);
+    const selectBlock = event => {
+        event.stopPropagation();
+        selection.onSelect(id);
+    };
     const selectionProps = selection ? {
         "data-editor-element": selected ? "selected" : "",
         onClick: selectBlock,
@@ -26,19 +49,38 @@ export function BlockRenderer({ block, selection, className = defaultClasses[blo
             tabIndex: 0,
             "aria-current": selected || undefined,
             onKeyDown: event => {
-                if (event.key === "Enter" || event.key === " ") {
+                if (event.target === event.currentTarget && (event.key === "Enter" || event.key === " ")) {
                     event.preventDefault();
-                    selectBlock();
+                    selectBlock(event);
                 }
             },
         }),
     } : undefined;
 
+    if (isLayout(block)) {
+        const Layout = type === "section" ? "section" : "div";
+        const layoutStyle = getLayoutStyle(block);
+        const children = (block.children ?? []).map(child => (
+            <BlockRenderer key={child.id} block={child} selection={selection} parentId={id} />
+        ));
+        return (
+            <Layout
+                className={`min-w-0 ${type === "container" ? "mx-auto w-full max-w-5xl" : ""} ${type === "column" && !selection ? "layout-column" : ""} ${selection ? "min-h-12 rounded-md border border-dashed border-text/25 p-2" : ""}`}
+                data-layout-direction={layoutStyle.flexDirection}
+                style={{ ...layoutStyle, ...style }}
+                {...effectProps}
+                {...selectionProps}
+            >
+                {children}
+            </Layout>
+        );
+    }
+
     switch (type) {
         case "heading":
-            return <h1 className={className} style={style} {...selectionProps}>{content}</h1>;
+            return <h1 className={className} style={style} {...effectProps} {...selectionProps}>{content}</h1>;
         case "paragraph":
-            return <p className={className} style={style} {...selectionProps}>{content}</p>;
+            return <p className={className} style={style} {...effectProps} {...selectionProps}>{content}</p>;
         case "image":
             if (imagePlaceholder && selection) {
                 return (
@@ -46,6 +88,7 @@ export function BlockRenderer({ block, selection, className = defaultClasses[blo
                         type="button"
                         className="block min-h-24 w-full rounded-lg border border-dashed border-text/30 px-4 text-sm text-secondary"
                         style={style}
+                        {...effectProps}
                         {...selectionProps}
                     >
                         Set an image source
@@ -60,12 +103,13 @@ export function BlockRenderer({ block, selection, className = defaultClasses[blo
                     alt={content}
                     width={properties.width}
                     height={properties.height}
+                    {...effectProps}
                     {...selectionProps}
                 />
             );
         case "divider":
             return (
-                <div className="py-2" aria-label="Divider" style={style} {...selectionProps}>
+                <div className="py-2" aria-label="Divider" style={style} {...effectProps} {...selectionProps}>
                     <hr className="border-text/30" style={{ borderTopWidth: Math.max(1, properties.thickness || 1) }} />
                 </div>
             );
@@ -75,6 +119,7 @@ export function BlockRenderer({ block, selection, className = defaultClasses[blo
                     aria-label={selection ? "Spacer" : undefined}
                     className={selection ? "min-h-2 rounded-sm border border-dashed border-text/25" : undefined}
                     style={{ height: Math.max(1, properties.height || 32), ...style }}
+                    {...effectProps}
                     {...selectionProps}
                 />
             );
@@ -82,15 +127,15 @@ export function BlockRenderer({ block, selection, className = defaultClasses[blo
             const label = <>{properties.icon === "github" && <FaGithub aria-hidden="true" />}{content}</>;
             if (selection) {
                 return (
-                    <button type="button" className={className} style={style} title={properties.href || undefined} {...selectionProps}>
+                    <button type="button" className={className} style={style} title={properties.href || undefined} {...effectProps} {...selectionProps}>
                         {label}
                     </button>
                 );
             }
             const href = properties.href ?? "";
             return href.startsWith("/") && !href.startsWith("//")
-                ? <Link to={href} className={className} style={style}>{label}</Link>
-                : <a href={href} className={className} style={style}>{label}</a>;
+                ? <Link to={href} className={className} style={style} {...effectProps}>{label}</Link>
+                : <a href={href} className={className} style={style} {...effectProps}>{label}</a>;
         }
         default:
             return null;

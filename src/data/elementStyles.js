@@ -57,9 +57,10 @@ export function normalizeStyleValue(key, value) {
     return Math.max(field.min, Math.min(field.max, number));
 }
 
-export function getElementStyle(block) {
+export function getElementStyle(block, breakpoint) {
     const style = {};
-    for (const [key, rawValue] of Object.entries(block.properties?.style ?? {})) {
+    const layers = [block.properties?.style, block.properties?.responsive?.[breakpoint]?.style];
+    for (const [key, rawValue] of layers.flatMap(layer => Object.entries(layer ?? {}))) {
         const value = normalizeStyleValue(key, rawValue);
         if (value === undefined) continue;
 

@@ -56,20 +56,22 @@ function StyleField({ field, value, onChange }) {
     );
 }
 
-export function ElementStyleControls({ block, onStyleChange }) {
+export function ElementStyleControls({ block, onStyleChange, layoutControls, scope }) {
+    const styles = scope === "base" ? block.properties?.style : block.properties?.responsive?.[scope]?.style;
     return Object.entries(styleSections).map(([section, fields]) => {
         if (section === "Typography" && !textTypes.has(block.type)) return null;
 
         return (
             <PropertySection key={section} title={section}>
+                {section === "Layout" && scope === "base" && layoutControls}
                 {Object.entries(fields).map(([key, field]) => (
                     <StyleField
-                        key={key}
+                        key={`${scope}-${key}`}
                         field={key === "height" && block.type === "spacer"
                             ? { ...field, initial: block.properties?.height || 32 }
                             : field}
-                        value={block.properties?.style?.[key]}
-                        onChange={value => onStyleChange(key, value)}
+                        value={styles?.[key]}
+                        onChange={value => onStyleChange(key, value, scope)}
                     />
                 ))}
             </PropertySection>

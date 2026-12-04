@@ -1,5 +1,11 @@
+import { useState } from "react";
+import { isLayout } from "../data/layouts";
+import { devices, isHiddenAt } from "../data/responsive";
 import { ElementStyleControls } from "./ElementStyleControls";
+import { LayoutControls } from "./LayoutControls";
 import { PropertySection } from "./PropertySection";
+import { ImageSourceField } from "./ImageSourceField";
+import { AnimationControls, BackgroundControls } from "./VisualEffectControls";
 
 const contentLabels = {
     heading: "Heading text",
@@ -10,13 +16,17 @@ const contentLabels = {
 
 const fieldClass = "w-full rounded-md border border-text/25 bg-white p-2 text-sm";
 const actionClass = "min-h-11 rounded-md border border-text/25 px-2 text-sm font-medium hover:bg-primary/60 disabled:opacity-40";
-export function PropertiesPanel({ block, onChange, onStyleChange, onDelete, onDuplicate, onMove, canMoveUp, canMoveDown }) {
+export function PropertiesPanel({
+    block, onChange, onStyleChange, onLayoutChange, onDelete, onDuplicate, onMove, canMoveUp, canMoveDown,
+    device, onDeviceChange, onVisibilityChange, onAnimationChange, onReplay, onBackgroundChange,
+}) {
+    const [scope, setScope] = useState("base");
     const contentLabel = contentLabels[block?.type];
     return (
         <aside
             aria-labelledby="editor-properties-title"
             tabIndex={0}
-            className="overflow-auto overscroll-contain border-t border-text/15 bg-cream p-4 focus-visible:outline-offset-[-4px] md:border-t-0 md:border-l"
+            className="min-h-0 flex-1 overflow-auto overscroll-contain p-4 focus-visible:outline-offset-[-4px]"
         >
             <h2 id="editor-properties-title" className="font-semibold">Properties</h2>
             {block ? (
@@ -51,14 +61,10 @@ export function PropertiesPanel({ block, onChange, onStyleChange, onDelete, onDu
                             </label>
                         )}
                         {block.type === "image" && (
-                            <label className="block space-y-1">
-                                <span className="text-sm font-medium">Image source</span>
-                                <input
-                                    className={fieldClass}
-                                    value={block.properties?.src ?? ""}
-                                    onChange={event => onChange({ properties: { src: event.target.value } })}
-                                />
-                            </label>
+                            <ImageSourceField
+                                source={block.properties?.src}
+                                onChange={src => onChange({ properties: { src } })}
+                            />
                         )}
                         {block.type === "divider" && (
                             <label className="block space-y-1">
@@ -76,7 +82,33 @@ export function PropertiesPanel({ block, onChange, onStyleChange, onDelete, onDu
                             </label>
                         )}
                     </PropertySection>
-                    <ElementStyleControls block={block} onStyleChange={onStyleChange} />
+                    <PropertySection title="Responsive">
+                        <label className="block space-y-1">
+                            <span className="text-sm font-medium">Style scope</span>
+                            <select className={fieldClass} value={scope} onChange={event => {
+                                const next = event.target.value;
+                                setScope(next);
+                                if (next !== "base") onDeviceChange(next);
+                            }}>
+                                <option value="base">Base styles</option>
+                                {devices.map(preset => <option key={preset.id} value={preset.id}>{preset.label} overrides</option>)}
+                            </select>
+                        </label>
+                        {devices.map(preset => (
+                            <label key={preset.id} className="flex items-center gap-2 text-sm">
+                                <input type="checkbox" checked={isHiddenAt(block, preset.id)} onChange={event => onVisibilityChange(preset.id, event.target.checked)} />
+                                Hide on {preset.label.toLowerCase()}
+                            </label>
+                        ))}
+                    </PropertySection>
+                    <ElementStyleControls
+                        block={block}
+                        onStyleChange={onStyleChange}
+                        layoutControls={isLayout(block) && <LayoutControls block={block} onChange={onLayoutChange} />}
+                        scope={scope}
+                    />
+                    {isLayout(block) && <BackgroundControls settings={block.properties?.background} onChange={onBackgroundChange} />}
+                    <AnimationControls settings={block.properties?.animation} onChange={onAnimationChange} onReplay={onReplay} hidden={isHiddenAt(block, device)} />
                     <div className="grid grid-cols-2 gap-2 border-t border-text/15 pt-4" aria-label="Element actions" role="group">
                         <button type="button" className={actionClass} disabled={!canMoveUp} onClick={() => onMove(-1)}>
                             Move up

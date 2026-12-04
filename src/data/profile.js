@@ -3,8 +3,10 @@ import portrait from "../assets/flourish.png";
 export const profileName = "Flourish Olushola";
 
 export const homePage = {
+    id: "home",
     slug: "",
     title: "Home",
+    description: "Flourish Olushola’s software engineering portfolio and projects.",
     blocks: [
         { id: "profile-role", type: "paragraph", content: "Software engineering student", properties: { profileStyle: "role" } },
         { id: "profile-name", type: "heading", content: profileName, properties: { profileStyle: "name" } },
@@ -34,3 +36,9 @@ export const homePage = {
         },
     ],
 };
+
+const introBlockIds = new Set(homePage.blocks.map(block => block.id));
+
+export function isHomeIntroBlock(id) {
+    return introBlockIds.has(id);
+}

@@ -1,8 +1,12 @@
+import { homePage } from "./profile";
+
 export const pages = [
+    homePage,
     {
         id: 1,
         slug: "projects",
         title: "My Projects",
+        description: "Explore the software engineering projects built by Flourish Olushola.",
         blocks: [
             {
                 id: 101,
@@ -29,6 +33,7 @@ export const pages = [
         id: 2,
         slug: "experience",
         title: "My Experience",
+        description: "Learn about Flourish Olushola’s software engineering journey.",
         blocks: [
             {
                 id: 201,
@@ -43,3 +48,16 @@ export const pages = [
         ]
     }
 ];
+
+export const initialSite = {
+    pages,
+    navigation: [
+        { id: "nav-home", pageId: homePage.id },
+        { id: "nav-projects", pageId: 1, label: "Projects" },
+        { id: "nav-experience", pageId: 2, label: "Experience" },
+    ],
+};
+
+export function findPublicPage(slug = "") {
+    return pages.find(page => page.slug === slug.toLowerCase());
+}
