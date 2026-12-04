@@ -7,6 +7,11 @@
     --color-text: #173d4a;
     --color-sky: #ddeff8;
 }
+
+html {
+    scrollbar-color: #14284b var(--color-background);
+}
+
 body {
     margin: 0;
     background-color: var(--color-background);
@@ -70,8 +75,7 @@ body {
     cursor: pointer;
 }
 
-.dev-mode-toggle:hover,
-.dev-mode-toggle[aria-pressed="true"] {
+.dev-mode-toggle:hover {
     background: var(--color-primary);
 }
 
