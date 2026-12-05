@@ -1,6 +1,6 @@
 import cherryBlossom from "../assets/cherry-blossom.png";
 
-const petalPositions = [5, 14, 24, 35, 44, 53, 63, 74, 84, 94];
+const petalPositions = [3, 5, 10, 14, 19, 24, 30, 35, 40, 44, 49, 53, 59, 63, 68, 74, 79, 84, 89, 94];
 
 export function BlossomScene() {
     return (
