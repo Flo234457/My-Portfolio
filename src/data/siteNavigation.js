@@ -12,6 +12,12 @@ export function pageHref(page) {
     return `/${page.slug}`;
 }
 
+export function opensInNewTab(href) {
+    if (!href) return false;
+    const url = new URL(href, window.location.href);
+    return (url.protocol === "https:" || url.protocol === "http:") && url.origin !== window.location.origin;
+}
+
 export function getNavigationLinks(pages, navigation) {
     const pagesById = new Map(pages.map(page => [page.id, page]));
     return navigation.flatMap(entry => {

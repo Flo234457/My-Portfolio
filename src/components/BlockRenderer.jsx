@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { getElementStyle } from "../data/elementStyles";
 import { getLayoutStyle, isLayout } from "../data/layouts";
 import { isHiddenAt } from "../data/responsive";
+import { opensInNewTab } from "../data/siteNavigation";
 import { useMediaBackground, useMediaSource } from "./useMediaSource";
 import { BreakpointContext } from "./responsiveContext";
 import { useBlockAnimation } from "./useBlockAnimation";
@@ -24,6 +25,21 @@ function safeUrl(value, image = false) {
     } catch {
         return undefined;
     }
+}
+
+function formatParagraph(content) {
+    const groups = [];
+    for (const [index, line] of (content ?? "").split(/\r\n?|\n/).entries()) {
+        const bullet = line.match(/^[ \t]*[-*•][ \t]+(\S.*)$/u);
+        const isList = Boolean(bullet);
+        const last = groups.at(-1);
+        if (last?.isList === isList) {
+            last.lines.push(bullet ? bullet[1] : line);
+        } else {
+            groups.push({ index, isList, lines: [bullet ? bullet[1] : line] });
+        }
+    }
+    return groups;
 }
 
 export function BlockRenderer({ block, selection, parentId = null, className = defaultClasses[block.type] }) {
@@ -93,8 +109,22 @@ function BlockElement({ block, selection, className, breakpoint }) {
     switch (type) {
         case "heading":
             return <h1 className={className} style={style} {...effectProps} {...selectionProps}>{content}</h1>;
-        case "paragraph":
-            return <p className={className} style={style} {...effectProps} {...selectionProps}>{content}</p>;
+        case "paragraph": {
+            const groups = formatParagraph(content);
+            const hasList = groups.some(group => group.isList);
+            const Element = hasList ? "div" : "p";
+            return (
+                <Element className={`${className} whitespace-pre-wrap`} style={style} {...effectProps} {...selectionProps}>
+                    {hasList ? groups.map(({ index, isList, lines }) => isList ? (
+                        <ul key={index} className="list-disc ps-6">
+                            {lines.map((line, offset) => <li key={index + offset}>{line}</li>)}
+                        </ul>
+                    ) : (
+                        <p key={index}>{lines.join("\n")}{lines.at(-1) === "" && <br />}</p>
+                    )) : groups[0].lines.join("\n")}
+                </Element>
+            );
+        }
         case "image":
             if (imagePlaceholder && selection) {
                 return (
@@ -147,9 +177,11 @@ function BlockElement({ block, selection, className, breakpoint }) {
                 );
             }
             const href = safeUrl(properties.href);
-            return href?.startsWith("/") && !href.startsWith("//")
-                ? <Link to={href} className={className} style={style} {...effectProps}>{label}</Link>
-                : <a href={href} className={className} style={style} {...effectProps}>{label}</a>;
+            if (href?.startsWith("/") && !href.startsWith("//")) {
+                return <Link to={href} className={className} style={style} {...effectProps}>{label}</Link>;
+            }
+            const newTab = opensInNewTab(href);
+            return <a href={href} target={newTab ? "_blank" : undefined} rel={newTab ? "noopener" : undefined} className={className} style={style} {...effectProps}>{label}</a>;
         }
         default:
             return null;

@@ -36,12 +36,18 @@ export function PropertiesPanel({
                         {contentLabel && <label className="block space-y-1">
                             <span className="text-sm font-medium">{contentLabel}</span>
                             {block.type === "paragraph" ? (
-                                <textarea
-                                    className={fieldClass}
-                                    rows={5}
-                                    value={block.content}
-                                    onChange={event => onChange({ content: event.target.value })}
-                                />
+                                <>
+                                    <textarea
+                                        aria-describedby="paragraph-format-help"
+                                        className={fieldClass}
+                                        rows={5}
+                                        value={block.content}
+                                        onChange={event => onChange({ content: event.target.value })}
+                                    />
+                                    <span id="paragraph-format-help" className="block text-xs text-secondary">
+                                        Press Enter for a new line. Start a line with a dash and a space to add a bullet.
+                                    </span>
+                                </>
                             ) : (
                                 <input
                                     className={fieldClass}
