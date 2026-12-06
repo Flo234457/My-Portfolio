@@ -1,6 +1,7 @@
 import { Link, NavLink } from "react-router-dom";
 import { GiCherry } from "react-icons/gi";
 import { profileName } from "../data/profile";
+import { opensInNewTab } from "../data/siteNavigation";
 const brandClass = "flex min-h-11 items-center gap-2 font-bold";
 const linkClass = "inline-flex min-h-11 items-center rounded-full px-3 text-sm font-semibold hover:bg-primary/60 aria-[current=page]:bg-primary @min-[40rem]/site-viewport:px-5";
 
@@ -32,9 +33,11 @@ export const Navbar = ({ links = [], selectedPageId, onSelectPage, homePageId, a
                                 {link.label}
                             </button>;
                     }
-                    return link.pageId == null
-                        ? <a key={link.id} className={linkClass} href={link.href}>{link.label}</a>
-                        : <NavLink key={link.id} className={linkClass} to={link.href} end={link.href === "/"}>{link.label}</NavLink>;
+                    if (link.pageId != null) {
+                        return <NavLink key={link.id} className={linkClass} to={link.href} end={link.href === "/"}>{link.label}</NavLink>;
+                    }
+                    const newTab = opensInNewTab(link.href);
+                    return <a key={link.id} className={linkClass} href={link.href} target={newTab ? "_blank" : undefined} rel={newTab ? "noopener" : undefined}>{link.label}</a>;
                 })}
             </nav>
 

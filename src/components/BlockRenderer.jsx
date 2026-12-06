@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { getElementStyle } from "../data/elementStyles";
 import { getLayoutStyle, isLayout } from "../data/layouts";
 import { isHiddenAt } from "../data/responsive";
+import { opensInNewTab } from "../data/siteNavigation";
 import { useMediaBackground, useMediaSource } from "./useMediaSource";
 import { BreakpointContext } from "./responsiveContext";
 import { useBlockAnimation } from "./useBlockAnimation";
@@ -147,9 +148,11 @@ function BlockElement({ block, selection, className, breakpoint }) {
                 );
             }
             const href = safeUrl(properties.href);
-            return href?.startsWith("/") && !href.startsWith("//")
-                ? <Link to={href} className={className} style={style} {...effectProps}>{label}</Link>
-                : <a href={href} className={className} style={style} {...effectProps}>{label}</a>;
+            if (href?.startsWith("/") && !href.startsWith("//")) {
+                return <Link to={href} className={className} style={style} {...effectProps}>{label}</Link>;
+            }
+            const newTab = opensInNewTab(href);
+            return <a href={href} target={newTab ? "_blank" : undefined} rel={newTab ? "noopener" : undefined} className={className} style={style} {...effectProps}>{label}</a>;
         }
         default:
             return null;
