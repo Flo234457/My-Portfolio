@@ -6,18 +6,20 @@ import { LayoutControls } from "./LayoutControls";
 import { PropertySection } from "./PropertySection";
 import { ImageSourceField } from "./ImageSourceField";
 import { AnimationControls, BackgroundControls } from "./VisualEffectControls";
+import { SkillsControls } from "./SkillsControls";
 
 const contentLabels = {
     heading: "Heading text",
     paragraph: "Paragraph text",
     button: "Button label",
     image: "Alt text",
+    skills: "Section title",
 };
 
 const fieldClass = "w-full rounded-md border border-text/25 bg-white p-2 text-sm";
 const actionClass = "min-h-11 rounded-md border border-text/25 px-2 text-sm font-medium hover:bg-primary/60 disabled:opacity-40";
 export function PropertiesPanel({
-    block, onChange, onStyleChange, onLayoutChange, onDelete, onDuplicate, onMove, canMoveUp, canMoveDown,
+    block, pages, onChange, onStyleChange, onLayoutChange, onDelete, onDuplicate, onMove, canMoveUp, canMoveDown,
     device, onDeviceChange, onVisibilityChange, onAnimationChange, onReplay, onBackgroundChange, onChooseMedia,
 }) {
     const [scope, setScope] = useState("base");
@@ -90,6 +92,7 @@ export function PropertiesPanel({
                             </label>
                         )}
                     </PropertySection>
+                    {block.type === "skills" && <SkillsControls block={block} pages={pages} onChange={onChange} />}
                     <PropertySection title="Responsive">
                         <label className="block space-y-1">
                             <span className="text-sm font-medium">Style scope</span>

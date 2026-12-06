@@ -1,4 +1,5 @@
 import { layoutTypes } from "../data/layouts.js";
+import { defaultSkills } from "../data/skills.js";
 export const elementLibrary = [
     { type: "heading", label: "Heading", content: "New heading" },
     { type: "paragraph", label: "Paragraph", content: "New paragraph" },
@@ -6,6 +7,7 @@ export const elementLibrary = [
     { type: "button", label: "Button", content: "New button", properties: { href: "" } },
     { type: "divider", label: "Divider", content: "", properties: { thickness: 1 } },
     { type: "spacer", label: "Spacer", content: "", properties: { height: 32 } },
+    { type: "skills", label: "Skills Section", content: "Skills", properties: { skills: defaultSkills } },
     ...layoutTypes.map(type => ({ type, label: type[0].toUpperCase() + type.slice(1), content: "", children: [] })),
 ];
 

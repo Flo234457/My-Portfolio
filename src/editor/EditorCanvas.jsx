@@ -1,13 +1,12 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Index } from "../pages/index";
-import { PageContent } from "../pages/PageRenderer";
+import { SitePageContent } from "../pages/PageRenderer";
 import { CanvasBlock, DropZone } from "./EditorDragDrop";
 import { Navbar } from "../Layout/Navbar";
 import { ResponsiveSurface } from "../components/ResponsiveSurface";
 import { devices } from "../data/responsive";
 import { useMediaBackground } from "../components/useMediaSource";
 
-export function EditorCanvas({ page, selection, canDrop, navigationLinks, onSelectPage, homePageId, device }) {
+export function EditorCanvas({ page, pages, selection, canDrop, navigationLinks, onSelectPage, homePageId, device }) {
     const emptyBackground = useMediaBackground(page.blocks.length === 0 ? page.background : undefined);
     const previewRef = useRef(null);
     const canvasRef = useRef(null);
@@ -49,10 +48,8 @@ export function EditorCanvas({ page, selection, canDrop, navigationLinks, onSele
                             <h2 className="font-semibold">This page is empty</h2>
                             <p className="mt-1 text-sm text-secondary">Add or drag a block from Elements.</p>
                         </div>
-                    ) : page.slug === "" ? (
-                        <Index page={page} selection={previewSelection} />
                     ) : (
-                        <PageContent page={page} selection={previewSelection} />
+                        <SitePageContent page={page} pages={pages} selection={previewSelection} />
                     )}
                     <DropZone destination={{ parentId: null, beforeId: null }} label="End of page" canDrop={canDrop} />
                 </div>

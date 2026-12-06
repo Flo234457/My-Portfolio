@@ -1,9 +1,10 @@
 import { isLayout, layoutTypes } from "../data/layouts.js";
 import { normalizeSlug, validateSlug } from "../data/pageSlugs.js";
 import { mediaIdPattern } from "../data/mediaAssets.js";
+import { validSkillsSettings } from "../data/skills.js";
 
 export const schemaVersion = 1;
-const blockTypes = new Set(["heading", "paragraph", "image", "button", "divider", "spacer", ...layoutTypes]);
+const blockTypes = new Set(["heading", "paragraph", "image", "button", "divider", "spacer", "skills", ...layoutTypes]);
 
 function isRecord(value) {
     return value !== null && typeof value === "object" && !Array.isArray(value);
@@ -17,9 +18,10 @@ function requireValue(condition, message) {
     if (!condition) throw new Error(message);
 }
 
-function validateSettings(settings, depth = 0) {
+function validateSettings(settings, depth = 0, skipSkills = false) {
     requireValue(isRecord(settings) && depth < 16, "Invalid style, layout or background settings.");
     for (const [key, value] of Object.entries(settings)) {
+        if (skipSkills && key === "skills") continue;
         requireValue(!["__proto__", "constructor", "prototype"].includes(key), "Invalid settings key.");
         if (key === "mediaId") requireValue(value === null || (typeof value === "string" && mediaIdPattern.test(value)), "Invalid media reference.");
         if (isRecord(value)) validateSettings(value, depth + 1);
@@ -36,8 +38,11 @@ function validateBlocks(blocks, seen, depth = 0) {
         requireValue(isRecord(block) && isId(block.id) && !seen.has(block.id), "Element IDs must be unique.");
         seen.add(block.id);
         requireValue(blockTypes.has(block.type) && typeof block.content === "string", "Invalid element type or content.");
+        if (block.type === "skills") {
+            requireValue(isRecord(block.properties) && validSkillsSettings(block.properties.skills), "Invalid Skills Section settings.");
+        }
         if (block.properties !== undefined) {
-            validateSettings(block.properties);
+            validateSettings(block.properties, 0, block.type === "skills");
             for (const key of ["style", "layout", "animation", "responsive", "background"]) {
                 if (block.properties[key] !== undefined) validateSettings(block.properties[key]);
             }

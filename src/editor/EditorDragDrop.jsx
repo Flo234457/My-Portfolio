@@ -12,7 +12,10 @@ function keyboardCoordinates(event, { context, currentCoordinates }) {
     event.preventDefault();
 
     const targets = context.droppableContainers.getEnabled()
-        .filter(target => target.node.current && context.droppableRects.has(target.id))
+        .filter(target => {
+            const rect = context.droppableRects.get(target.id);
+            return target.node.current && rect?.width && rect.height;
+        })
         .sort((a, b) => a.node.current.compareDocumentPosition(b.node.current) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1);
     const current = targets.findIndex(target => target.id === context.over?.id);
     const next = current < 0 ? (direction > 0 ? 0 : targets.length - 1) : current + direction;
@@ -71,7 +74,8 @@ export function EditorDragDrop({ children, onDrop }) {
 }
 
 export function DragHandle({ source, className = "" }) {
-    const id = source.template ? `library:${source.template.type}` : `block:${source.blockId}`;
+    const id = source.kind ? JSON.stringify([source.kind, source.id])
+        : source.template ? `library:${source.template.type}` : `block:${source.blockId}`;
     const { attributes, listeners, setNodeRef, setActivatorNodeRef, isDragging } = useDraggable({ id, data: source });
     const setHandleRef = useCallback(node => {
         setNodeRef(node);
@@ -96,7 +100,9 @@ export function DragHandle({ source, className = "" }) {
 export function DropZone({ destination, label, canDrop }) {
     const { active } = useDndContext();
     const allowed = Boolean(active && canDrop(active.data.current, destination));
-    const id = JSON.stringify([destination.parentId, destination.beforeId]);
+    const id = destination.kind
+        ? JSON.stringify([destination.kind, destination.categoryId, destination.beforeId])
+        : JSON.stringify([destination.parentId, destination.beforeId]);
     const { isOver, setNodeRef } = useDroppable({ id, disabled: !allowed, data: { destination, label } });
 
     return (
