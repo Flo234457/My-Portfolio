@@ -8,6 +8,7 @@ import { opensInNewTab } from "../data/siteNavigation";
 import { useMediaBackground, useMediaSource } from "./useMediaSource";
 import { BreakpointContext } from "./responsiveContext";
 import { useBlockAnimation } from "./useBlockAnimation";
+import { SkillsSection } from "./SkillsSection";
 
 const defaultClasses = {
     heading: "text-4xl font-bold",
@@ -107,6 +108,9 @@ function BlockElement({ block, selection, className, breakpoint }) {
     }
 
     switch (type) {
+        case "skills":
+            return <SkillsSection title={content} settings={properties.skills} editing={Boolean(selection)}
+                className={className} style={style} {...effectProps} {...selectionProps} />;
         case "heading":
             return <h1 className={className} style={style} {...effectProps} {...selectionProps}>{content}</h1>;
         case "paragraph": {

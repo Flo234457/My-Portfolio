@@ -15,8 +15,9 @@ export function DraftPreview({ site, pageId, onClose }) {
     }, []);
 
     function followDraftLink(event) {
+        if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
         const anchor = event.target.closest("a[href]");
-        if (!anchor) return;
+        if (!anchor || anchor.target === "_blank") return;
         const target = new URL(anchor.href);
         if (target.origin !== window.location.origin) return;
         if (target.pathname === "/dev") {
@@ -47,7 +48,7 @@ export function DraftPreview({ site, pageId, onClose }) {
                         homePageId={home.id}
                         allowExternal
                     />
-                    <main key={page.id} onClick={followDraftLink}><SitePageContent page={page} preview /></main>
+                    <main key={page.id} onClickCapture={followDraftLink}><SitePageContent page={page} pages={site.pages} preview /></main>
                 </div>
             </ResponsiveSurface>
         </dialog>

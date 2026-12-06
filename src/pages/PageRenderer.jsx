@@ -5,6 +5,7 @@ import { profileName } from "../data/profile";
 import { BlockRenderer } from "../components/BlockRenderer";
 import { Index } from "./index";
 import { useMediaBackground } from "../components/useMediaSource";
+import { SitePagesContext } from "../components/sitePagesContext";
 
 export const PageRenderer = () => {
     const { slug } = useParams();
@@ -31,11 +32,16 @@ export const PageRenderer = () => {
         return <h1>404 - Page not found</h1>;
     }
 
-    return <SitePageContent page={page} />;
+    return <SitePageContent page={page} pages={site.pages} />;
 };
 
-export function SitePageContent({ page, preview }) {
-    return page.slug === "" ? <Index page={page} preview={preview} /> : <PageContent page={page} />;
+export function SitePageContent({ page, pages, preview, selection }) {
+    return (
+        <SitePagesContext.Provider value={pages}>
+            {page.slug === "" ? <Index page={page} preview={preview} selection={selection} />
+                : <PageContent page={page} selection={selection} />}
+        </SitePagesContext.Provider>
+    );
 }
 
 export function PageContent({ page, selection }) {

@@ -5,7 +5,7 @@ import { PropertySection } from "./PropertySection";
 const fieldClass = "w-full rounded-md border border-text/25 bg-white px-2 py-1.5 text-sm";
 const textTypes = new Set(["heading", "paragraph", "button"]);
 
-function StyleField({ field, value, onChange }) {
+export function StyleField({ field, value, onChange }) {
     const [numberInput, setNumberInput] = useState(null);
     const isDefault = value === undefined;
     const type = field.type ?? "number";

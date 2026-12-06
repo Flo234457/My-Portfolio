@@ -166,14 +166,14 @@ function EditorWorkspace({ draft, logout }) {
         }, field ? JSON.stringify(["block", selectedPageId, selectedBlockId, ...field]) : undefined);
     }
 
-    function updateBlock({ content, properties }) {
+    function updateBlock({ content, properties }, group) {
         const field = content !== undefined ? "content" : Object.keys(properties ?? {})[0];
         updateBlocks(blocks => updateElement(blocks, selectedBlockId, block => {
             const changedContent = content !== undefined && content !== block.content;
             const changedProperties = Object.entries(properties ?? {}).some(([key, value]) => !Object.is(block.properties?.[key], value));
             if (!changedContent && !changedProperties) return block;
             return { ...block, content: content ?? block.content, ...(properties && { properties: { ...block.properties, ...properties } }) };
-        }), ["content", field]);
+        }), group === undefined ? ["content", field] : group);
     }
 
     function updateStyle(key, input, scope = "base") {
@@ -341,6 +341,7 @@ function EditorWorkspace({ draft, logout }) {
                     <EditorCanvas
                         key={selectedPageId}
                         page={selectedPage}
+                        pages={draftSite.pages}
                         selection={selection}
                         canDrop={canDrop}
                         navigationLinks={navigationLinks}
@@ -393,6 +394,7 @@ function EditorWorkspace({ draft, logout }) {
                             <PropertiesPanel
                                 key={selectedBlockId}
                                 block={selectedBlock}
+                                pages={draftSite.pages}
                                 onChange={updateBlock}
                                 onStyleChange={updateStyle}
                                 device={device}

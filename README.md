@@ -56,6 +56,10 @@ Allow the quota to expire naturally. If abuse is ongoing, temporarily pause the 
 
 Apply `20261204000500_validate_website_documents.sql` with `supabase db push` after reviewing it in staging. Run `supabase test db` against the local Supabase stack. This migration needs no new environment variables, Edge Function deployment, or frontend configuration.
 
+## Skills Sections
+
+Apply `20261206000100_validate_skills_sections.sql` with `supabase db push` before deploying the frontend that adds Skills Sections. In Dev Mode, add **Skills Section** from Elements, then use the inspector to manage the layout, appearance, categories, and skills. Associate skills with portfolio pages to link to those projects. Once the migration and frontend are deployed, **Save** and **Publish** update Skills Sections through the existing Supabase workflow.
+
 Draft saves and publication inserts validate schema-version-1 documents in PostgreSQL. The existing media reference triggers check asset availability under the same lock used for deletion. A validation or media failure rolls back the entire write, including any draft revision change. The migration leaves existing draft and published rows intact. A historical document that fails validation stays in history and cannot be restored or published again.
 
 To recover a draft, use an authenticated Supabase client from a session approved by the owner OTP flow. Read `revision` from `website_drafts` for `site_key = 'portfolio'`. This query can return the revision even if the draft document cannot be rendered. Choose a known-good `version` from `website_versions` for the same site, then call:
