@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { getElementStyle } from "../data/elementStyles";
 import { getLayoutStyle, isLayout } from "../data/layouts";
 import { isHiddenAt } from "../data/responsive";
+import { getImageWidthMode } from "../data/imageWidth";
 import { opensInNewTab } from "../data/siteNavigation";
 import { useMediaBackground, useMediaSource } from "./useMediaSource";
 import { BreakpointContext } from "./responsiveContext";
@@ -46,11 +47,11 @@ function formatParagraph(content) {
 export function BlockRenderer({ block, selection, parentId = null, className = defaultClasses[block.type] }) {
     const breakpoint = useContext(BreakpointContext);
     if (isHiddenAt(block, breakpoint)) return null;
-    const element = <BlockElement block={block} selection={selection} className={className} breakpoint={breakpoint} />;
+    const element = <BlockElement block={block} parentId={parentId} selection={selection} className={className} breakpoint={breakpoint} />;
     return selection?.decorate ? selection.decorate(block, parentId, element) : element;
 }
 
-function BlockElement({ block, selection, className, breakpoint }) {
+function BlockElement({ block, parentId, selection, className, breakpoint }) {
     const { id, type, content, properties = {} } = block;
     const responsiveStyle = getElementStyle(block, breakpoint);
     const { style: backgroundStyle, ...backgroundProps } = useMediaBackground(isLayout(block) ? properties.background : undefined);
@@ -129,13 +130,23 @@ function BlockElement({ block, selection, className, breakpoint }) {
                 </Element>
             );
         }
-        case "image":
+        case "image": {
+            const widthMode = getImageWidthMode(block, parentId);
+            const imageStyle = widthMode === "default" ? style : {
+                ...style,
+                width: widthMode === "screen" ? "100cqi" : "100%",
+                minWidth: 0,
+                maxWidth: "none",
+                maxHeight: "none",
+                objectFit: "cover",
+                ...(widthMode === "screen" && { marginInline: "calc((100% - 100cqi) / 2)" }),
+            };
             if (imagePlaceholder && selection) {
                 return (
                     <button
                         type="button"
                         className="block min-h-24 w-full rounded-lg border border-dashed border-text/30 px-4 text-sm text-secondary"
-                        style={style}
+                        style={imageStyle}
                         {...effectProps}
                         {...selectionProps}
                     >
@@ -146,7 +157,7 @@ function BlockElement({ block, selection, className, breakpoint }) {
             return (
                 <img
                     className={className}
-                    style={style}
+                    style={imageStyle}
                     src={imageSource}
                     alt={content}
                     width={properties.width}
@@ -155,6 +166,7 @@ function BlockElement({ block, selection, className, breakpoint }) {
                     {...selectionProps}
                 />
             );
+        }
         case "divider":
             return (
                 <div className="py-2" aria-label="Divider" style={style} {...effectProps} {...selectionProps}>

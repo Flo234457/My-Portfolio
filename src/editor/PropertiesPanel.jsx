@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { isLayout } from "../data/layouts";
+import { canUseScreenWidth, getImageWidthMode } from "../data/imageWidth";
 import { devices, isHiddenAt } from "../data/responsive";
 import { ElementStyleControls } from "./ElementStyleControls";
 import { LayoutControls } from "./LayoutControls";
@@ -19,7 +20,7 @@ const contentLabels = {
 const fieldClass = "w-full rounded-md border border-text/25 bg-white p-2 text-sm";
 const actionClass = "min-h-11 rounded-md border border-text/25 px-2 text-sm font-medium hover:bg-primary/60 disabled:opacity-40";
 export function PropertiesPanel({
-    block, pages, onChange, onStyleChange, onLayoutChange, onDelete, onDuplicate, onMove, canMoveUp, canMoveDown,
+    block, parentId, pages, onChange, onStyleChange, onLayoutChange, onDelete, onDuplicate, onMove, canMoveUp, canMoveDown,
     device, onDeviceChange, onVisibilityChange, onAnimationChange, onReplay, onBackgroundChange, onChooseMedia,
 }) {
     const [scope, setScope] = useState("base");
@@ -69,12 +70,23 @@ export function PropertiesPanel({
                             </label>
                         )}
                         {block.type === "image" && (
-                            <ImageSourceField
-                                source={block.properties?.src}
-                                mediaId={block.properties?.mediaId}
-                                onChooseMedia={onChooseMedia}
-                                onChange={src => onChange({ properties: { src, mediaId: null } })}
-                            />
+                            <>
+                                <ImageSourceField
+                                    source={block.properties?.src}
+                                    mediaId={block.properties?.mediaId}
+                                    onChooseMedia={onChooseMedia}
+                                    onChange={src => onChange({ properties: { src, mediaId: null } })}
+                                />
+                                <label className="block space-y-1">
+                                    <span className="text-sm font-medium">Image width</span>
+                                    <select className={fieldClass} value={getImageWidthMode(block, parentId)}
+                                        onChange={event => onChange({ properties: { imageWidth: event.target.value } })}>
+                                        <option value="default">Default</option>
+                                        <option value="container">Full content width</option>
+                                        {canUseScreenWidth(block.id, parentId) && <option value="screen">Full screen width</option>}
+                                    </select>
+                                </label>
+                            </>
                         )}
                         {block.type === "divider" && (
                             <label className="block space-y-1">
