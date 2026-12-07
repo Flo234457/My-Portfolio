@@ -394,6 +394,7 @@ function EditorWorkspace({ draft, logout }) {
                             <PropertiesPanel
                                 key={selectedBlockId}
                                 block={selectedBlock}
+                                parentId={selected?.parentId}
                                 pages={draftSite.pages}
                                 onChange={updateBlock}
                                 onStyleChange={updateStyle}
