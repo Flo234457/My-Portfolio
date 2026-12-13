@@ -89,7 +89,7 @@ revoke all on function portfolio_private.validate_website_document(jsonb) from p
 -- Give existing installations the new section in the private draft only. Publishing remains explicit.
 update public.website_drafts
 set document = jsonb_set(document, '{site,pages}', (
-    select jsonb_agg(case when page ->> 'id' = 'home' and not exists (
+    select jsonb_agg((case when page ->> 'id' = 'home' and not exists (
         select 1 from jsonb_array_elements(page -> 'blocks') block where block ->> 'type' = 'highlighted-projects'
     ) then jsonb_set(page, '{blocks}', (page -> 'blocks') || jsonb_build_array(jsonb_build_object(
         'id', 'highlighted-projects', 'type', 'highlighted-projects', 'content', 'Highlighted Projects',
@@ -107,7 +107,7 @@ set document = jsonb_set(document, '{site,pages}', (
                 'overview','A custom React CMS for my portfolio. Its private Dev Mode lets me edit and publish site content, with Supabase storing the portfolio data.',
                 'whatIBuilt','I built the React editing experience, the draft and publish workflow, and the Supabase-backed content and media storage.','gallery','[]'::jsonb)
         ))
-    )), else page end order by ordinal)
+    )), else page end) order by ordinal)
     from jsonb_array_elements(document #> '{site,pages}') with ordinality as pages(page, ordinal)
 ), false)
 where site_key = 'portfolio'
