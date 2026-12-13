@@ -107,7 +107,7 @@ set document = jsonb_set(document, '{site,pages}', (
                 'overview','A custom React CMS for my portfolio. Its private Dev Mode lets me edit and publish site content, with Supabase storing the portfolio data.',
                 'whatIBuilt','I built the React editing experience, the draft and publish workflow, and the Supabase-backed content and media storage.','gallery','[]'::jsonb)
         ))
-    )), else page end) order by ordinal)
+    )) else page end) order by ordinal)
     from jsonb_array_elements(document #> '{site,pages}') with ordinality as pages(page, ordinal)
 ), false)
 where site_key = 'portfolio'
