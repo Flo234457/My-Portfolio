@@ -30,7 +30,7 @@ function MediaThumbnail({ asset, selected }) {
     );
 }
 
-function AssetDetails({ asset, protectedAsset, canAssignImage, canAssignBackground, busy, onUpdate, onDelete, onAssign }) {
+function AssetDetails({ asset, protectedAsset, canAssignImage, canAssignBackground, canAssignProject, busy, onUpdate, onDelete, onAssign }) {
     const [name, setName] = useState(asset.name);
     const [alt, setAlt] = useState(asset.alt);
     const ready = asset.status === "ready";
@@ -56,6 +56,7 @@ function AssetDetails({ asset, protectedAsset, canAssignImage, canAssignBackgrou
                     <div className="grid gap-1">
                         {canAssignImage && <button className={actionClass} disabled={busy} type="button" onClick={() => onAssign("image", asset)}>Use in selected image</button>}
                         {canAssignBackground && <button className={actionClass} disabled={busy} type="button" onClick={() => onAssign("block-background", asset)}>Use as selected layout background</button>}
+                        {canAssignProject && <button className={actionClass} disabled={busy} type="button" onClick={() => onAssign("project-gallery", asset)}>Add to selected project gallery</button>}
                         <button className={actionClass} disabled={busy} type="button" onClick={() => onAssign("page-background", asset)}>Use as page background</button>
                     </div>
                 </>
@@ -66,7 +67,7 @@ function AssetDetails({ asset, protectedAsset, canAssignImage, canAssignBackgrou
     );
 }
 
-export function MediaLibrary({ canAssignImage, canAssignBackground, isProtected, onAssign }) {
+export function MediaLibrary({ canAssignImage, canAssignBackground, canAssignProject, isProtected, onAssign }) {
     const [assets, setAssets] = useState(null);
     const [search, setSearch] = useState("");
     const [selectedId, setSelectedId] = useState(null);
@@ -204,7 +205,7 @@ export function MediaLibrary({ canAssignImage, canAssignBackground, isProtected,
             ) : <p className="text-xs text-secondary">{assets ? query ? "No matching assets." : "No media yet." : error ? "Media could not be loaded." : "Loading media…"}</p>}
             {error && <button type="button" className={actionClass} onClick={() => { setError(""); setRefresh(count => count + 1); }}>Refresh library</button>}
             {selected && <AssetDetails key={selected.id} asset={selected} protectedAsset={isProtected(selected.id)}
-                canAssignImage={canAssignImage} canAssignBackground={canAssignBackground} busy={busy}
+                canAssignImage={canAssignImage} canAssignBackground={canAssignBackground} canAssignProject={canAssignProject} busy={busy}
                 onUpdate={update} onDelete={remove} onAssign={(target, asset) => {
                     onAssign(target, asset);
                     setMessage("Asset assigned to the draft.");

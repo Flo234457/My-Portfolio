@@ -63,6 +63,19 @@ with seed(document) as (
               "icon": "github",
               "profileStyle": "secondaryAction"
             }
+          },
+          {
+            "id": "highlighted-projects",
+            "type": "highlighted-projects",
+            "content": "Highlighted Projects",
+            "properties": {
+              "projects": [
+                { "id": "dagba", "technicalTitle": "Automated Plant Care", "name": "Dagba", "tags": ["Arduino", "C++", "HTML"], "overview": "An automated plant-care system designed to help new growers look after their plants. An Arduino microcontroller runs the sensing and control logic in C++, and an HTML interface displays information.", "whatIBuilt": "I built the sensing and control flow around an Arduino microcontroller, then connected it to an HTML interface that makes the plant data easier to understand.", "gallery": [] },
+                { "id": "whistleblower", "technicalTitle": "GBV Support App", "name": "Whistleblower", "tags": ["Thunkable", "Block coding"], "overview": "An app designed to support women experiencing or at risk of gender-based violence. Built in Thunkable using block-based programming.", "whatIBuilt": "I designed the app flow and implemented the experience in Thunkable using block-based programming.", "gallery": [] },
+                { "id": "bookmarks", "technicalTitle": "Online Bookshelf", "name": "BookMarks", "tags": ["Astro", "YAML", "Supabase", "AWS"], "overview": "An online bookshelf built with Astro and YAML configuration. It uses Supabase for authentication and data storage and is deployed on AWS.", "whatIBuilt": "I built the Astro site, structured its content with YAML, connected authentication and storage through Supabase, and deployed it to AWS.", "gallery": [] },
+                { "id": "portfolio-cms", "technicalTitle": "Portfolio CMS", "name": "Personal Portfolio", "tags": ["React", "Supabase"], "overview": "A custom React CMS for my portfolio. Its private Dev Mode lets me edit and publish site content, with Supabase storing the portfolio data.", "whatIBuilt": "I built the React editing experience, the draft and publish workflow, and the Supabase-backed content and media storage.", "gallery": [] }
+              ]
+            }
           }
         ]
       },

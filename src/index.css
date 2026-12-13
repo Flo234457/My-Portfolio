@@ -42,6 +42,18 @@ body {
     min-width: 0;
 }
 
+.highlighted-projects {
+    container: highlighted-projects / inline-size;
+}
+
+.project-card {
+    transition: translate 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .project-card { transition: none; }
+}
+
 .skills-groups,
 .skills-items {
     display: grid;

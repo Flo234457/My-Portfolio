@@ -53,6 +53,7 @@ function EditorWorkspace({ draft, logout }) {
     const [storageMessage, setStorageMessage] = useState("");
     const [inspector, setInspector] = useState("element");
     const [device, setDevice] = useState("desktop");
+    const [projectMediaTarget, setProjectMediaTarget] = useState(null);
     const [animationReplay, setAnimationReplay] = useState(null);
     const selectedPage = draftSite.pages.find(page => page.id === selectedPageId)
         ?? draftSite.pages.find(page => page.id === homePage.id);
@@ -230,6 +231,17 @@ function EditorWorkspace({ draft, logout }) {
     }
 
     function assignMedia(target, asset) {
+        if (target === "project-gallery" && projectMediaTarget) {
+            updateBlocks(blocks => updateElement(blocks, selectedBlockId, block => ({
+                ...block,
+                properties: { ...block.properties, projects: block.properties.projects.map(project => project.id === projectMediaTarget.projectId
+                    ? { ...project, gallery: [...project.gallery, { mediaId: asset.id, alt: asset.alt || asset.name, caption: "" }] }
+                    : project) },
+            })));
+            setProjectMediaTarget(null);
+            setInspector("element");
+            return;
+        }
         if (target === "page-background") {
             updatePage(page => ({ ...page, background: mediaBackground(asset, page.background) }));
         } else if (target === "block-background") {
@@ -387,6 +399,7 @@ function EditorWorkspace({ draft, logout }) {
                             <MediaLibrary
                                 canAssignImage={selectedBlock?.type === "image"}
                                 canAssignBackground={isLayout(selectedBlock)}
+                                canAssignProject={Boolean(projectMediaTarget)}
                                 isProtected={isMediaProtected}
                                 onAssign={assignMedia}
                             />
@@ -404,7 +417,7 @@ function EditorWorkspace({ draft, logout }) {
                                 onAnimationChange={(key, value) => updateBlockGroup("animation", key, value)}
                                 onReplay={() => setAnimationReplay(current => ({ id: selectedBlockId, token: (current?.token ?? 0) + 1 }))}
                                 onBackgroundChange={updateBlockBackground}
-                                onChooseMedia={() => setInspector("media")}
+                                onChooseMedia={target => { setProjectMediaTarget(target?.kind === "project-gallery" ? target : null); setInspector("media"); }}
                                 onLayoutChange={updateLayout}
                                 onDelete={deleteSelection}
                                 onDuplicate={duplicateSelection}

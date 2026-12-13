@@ -62,6 +62,12 @@ Apply `20261206000100_validate_skills_sections.sql` with `supabase db push` befo
 
 Draft saves and publication inserts validate schema-version-1 documents in PostgreSQL. The existing media reference triggers check asset availability under the same lock used for deletion. A validation or media failure rolls back the entire write, including any draft revision change. The migration leaves existing draft and published rows intact. A historical document that fails validation stays in history and cannot be restored or published again.
 
+## Highlighted Projects
+
+The homepage now includes a **Highlighted Projects** block with four seeded cards. In Dev Mode, select the block and edit each project's technical title, name, comma-separated tags, overview, and “What I built” copy. Choose **Add photo from Media Library**, switch to the Media inspector, upload or select an image, and choose **Add to selected project gallery**. Reorder photos, edit alt text or captions, and remove photos from the project inspector. Photos and copy remain in the private draft until **Publish** is confirmed.
+
+Apply `20261213000100_validate_highlighted_projects.sql` with `supabase db push` before using the new block on an existing Supabase installation. It adds the validator and seeds the section into the existing draft only; it does not change the currently published site until you publish the draft.
+
 To recover a draft, use an authenticated Supabase client from a session approved by the owner OTP flow. Read `revision` from `website_drafts` for `site_key = 'portfolio'`. This query can return the revision even if the draft document cannot be rendered. Choose a known-good `version` from `website_versions` for the same site, then call:
 
 ```js

@@ -25,6 +25,9 @@ export function referencedMediaIds(site) {
         for (const block of blocks) {
             add(block.properties?.mediaId);
             add(block.properties?.background?.mediaId);
+            for (const project of block.properties?.projects ?? []) {
+                for (const photo of project.gallery ?? []) add(photo.mediaId);
+            }
             if (block.children) walk(block.children);
         }
     }

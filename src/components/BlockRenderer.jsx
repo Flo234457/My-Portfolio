@@ -10,6 +10,7 @@ import { useMediaBackground, useMediaSource } from "./useMediaSource";
 import { BreakpointContext } from "./responsiveContext";
 import { useBlockAnimation } from "./useBlockAnimation";
 import { SkillsSection } from "./SkillsSection";
+import { HighlightedProjects } from "./HighlightedProjects";
 
 const defaultClasses = {
     heading: "text-4xl font-bold",
@@ -109,6 +110,8 @@ function BlockElement({ block, parentId, selection, className, breakpoint }) {
     }
 
     switch (type) {
+        case "highlighted-projects":
+            return <HighlightedProjects projects={properties.projects ?? []} editing={Boolean(selection)} />;
         case "skills":
             return <SkillsSection title={content} settings={properties.skills} editing={Boolean(selection)}
                 className={className} style={style} {...effectProps} {...selectionProps} />;
